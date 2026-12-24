@@ -25,6 +25,10 @@
   - `MarathonViewerOSS` と完全に同一の `TILE_DEFS`（国土地理院 `gsi_pale` 淡色地図 / `gsi_photo` 航空写真 / `osm` OpenStreetMap）と3ボタン切替（`#map-tile-buttons`）・シンプルな Leaflet 標準初期化へ統一。
   - リモートプレビュー／スマホ環境で外部タイルドメインへの直接アクセスが制限・ハングする問題を解消するため、同一オリジン中継サーバー [`server.py`](server.py)（`/tiles/gsi_pale/...`, `/tiles/gsi_photo/...`）を実装（GitHub Pages等の静的公開環境では自動的に国土地理院URLへ直接接続）。
   - PC（1280px）・スマホ（375px）の両方で国土地理院「淡色地図」がコンソールエラー0件で表示されることを実機スクショで確認済み。
+- リアル追跡＆全10区間専用イラスト対応（v6改修・公開済み）：
+  - 時刻・区間・km・基準ペースを入力すると勾配連動ペースで1秒ごとに自動進行し、次の見どころ／中継所到達予想時刻・現在地標高＆勾配・現在座標ピンポイント気象（Open-Meteo）・地図・高低差・景色カードをリアルタイム更新する [`js/realtime_tracker.js`](js/realtime_tracker.js) を実装（`1x` リアル / `10x` / `60x` 試走切替・地図自動追従・`localStorage` 保存対応）。
+  - 1区〜10区すべてに固有のオリジナル景色イラスト（計10枚）を完備し、区間切替およびリアル追跡時の区間またぎに完全連動。
+  - GitHub Pages 公開URL（https://blue241222.github.io/HakoneEkidenViewer/）へ反映済み。
 
 ### できたファイル・成果物
 - `index.html` — 4タブUI本体（SVG favicon・キャッシュバスター付き）

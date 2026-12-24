@@ -1008,3 +1008,157 @@ body {
   color: var(--text-muted);
   line-height: 1.5;
 }
+
+/* リアル追跡パネル */
+.rt-panel {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+
+.rt-head {
+  font-size: 12px;
+  color: #991b1b;
+  margin-bottom: 8px;
+}
+
+.rt-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.rt-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  flex: 1 1 165px;
+  min-width: 0;
+}
+
+.rt-field span {
+  white-space: nowrap;
+}
+
+.rt-field-sm {
+  flex: 1 1 105px;
+}
+
+.rt-field-time {
+  flex: 1 1 135px;
+}
+
+.rt-field select,
+.rt-field input[type="number"],
+.rt-field input[type="time"] {
+  font-family: inherit;
+  font-size: 13px;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--text);
+  width: 100%;
+  min-width: 0;
+}
+
+.rt-time-wrap {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.rt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 200px;
+}
+
+.rt-active-btn {
+  background: #b91c1c !important;
+  border-color: #991b1b !important;
+}
+
+.rt-follow-lbl {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.rt-live-status {
+  display: none;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed #fca5a5;
+}
+
+.rt-live-status.active {
+  display: block;
+}
+
+.rt-status-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+
+.rt-live-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #dc2626;
+  display: inline-block;
+  animation: rtPulse 1s infinite alternate;
+}
+
+@keyframes rtPulse {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0.35; transform: scale(0.8); }
+}
+
+.rt-status-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+@media (min-width: 720px) {
+  .rt-status-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.rt-stat-box {
+  background: #ffffff;
+  border: 1px solid #fee2e2;
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+
+.rt-stat-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.rt-stat-val {
+  font-size: 12px;
+  color: var(--text);
+  margin-top: 2px;
+}

@@ -6,7 +6,7 @@
   <title>箱根駅伝 観戦セカンドスクリーン（第103回 2027対応）</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d4ed8'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='18' fill='white' font-family='sans-serif' font-weight='bold'%3E箱%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="vendor/leaflet.css?v=20261224d">
-  <link rel="stylesheet" href="css/style.css?v=20261224h">
+  <link rel="stylesheet" href="css/style.css?v=20261224k">
 </head>
 <body>
   <header class="app-hero">
@@ -65,6 +65,53 @@
         </div>
 
         <div id="section-filter-pills" class="pill-scroll"></div>
+
+        <!-- リアルタイム追跡バー（時刻＆km入力で周辺情報を取得しながら進行） -->
+        <div class="rt-panel" aria-label="時刻とkm数によるリアル追跡">
+          <div class="rt-head">
+            <strong>🔴 リアル追跡（テレビの時刻＆kmを入力 → 周辺情報を取得しながら自動進行）</strong>
+          </div>
+          <div class="rt-controls">
+            <label class="rt-field">
+              <span>区間</span>
+              <select id="rt-section-select" aria-label="追跡区間"></select>
+            </label>
+            <label class="rt-field rt-field-sm">
+              <span>区間km</span>
+              <input type="number" id="rt-km-input" step="0.1" min="0" max="24" value="8.2" aria-label="区間通過km">
+            </label>
+            <label class="rt-field rt-field-time">
+              <span>通過時刻</span>
+              <div class="rt-time-wrap">
+                <input type="time" id="rt-time-input" value="09:15" aria-label="通過時刻">
+                <button type="button" id="rt-now-btn" class="pill-btn" title="現在時刻をセット">今</button>
+              </div>
+            </label>
+            <label class="rt-field rt-field-sm">
+              <span>基準ペース</span>
+              <select id="rt-pace-select" aria-label="基準ペース">
+                <option value="170">2:50/km (高速)</option>
+                <option value="178" selected>2:58/km (先頭目安)</option>
+                <option value="185">3:05/km (シード圏)</option>
+                <option value="195">3:15/km (粘り)</option>
+              </select>
+            </label>
+            <label class="rt-field rt-field-sm">
+              <span>進行速度</span>
+              <select id="rt-speed-select" aria-label="進行速度">
+                <option value="1" selected>1x リアル</option>
+                <option value="10">10x 試走</option>
+                <option value="60">60x 早送り</option>
+              </select>
+            </label>
+            <div class="rt-actions">
+              <button type="button" id="rt-start-btn" class="action-btn action-btn-primary">🔴 リアル追跡スタート</button>
+              <label class="rt-follow-lbl"><input type="checkbox" id="rt-follow-check" checked> 地図追従</label>
+            </div>
+          </div>
+          <div id="rt-live-status" class="rt-live-status"></div>
+        </div>
+
         <div id="weather-strip" class="weather-strip">
           <span class="weather-chip">🌤 沿道の現在気象を取得中...</span>
         </div>
@@ -261,12 +308,13 @@
     <p>※ 本アプリは非公式の観戦支援ツールです。関東学生陸上競技連盟（関東学連）公式公開のコース距離・中継所・大会記録等の事実データおよび国土地理院地図タイル・Open-Meteo気象APIを利用しています。公式サイト等への自動スクレイピングや画像・文章の転載は行いません。</p>
   </footer>
 
-  <script src="vendor/leaflet.js?v=20261224d"></script>
-  <script src="data/hakone_data.js?v=20261224d"></script>
-  <script src="js/visuals.js?v=20261224e"></script>
-  <script src="js/predictor.js?v=20261224d"></script>
-  <script src="js/map_elevation.js?v=20261224j"></script>
-  <script src="js/live_board.js?v=20261224d"></script>
-  <script src="js/app.js?v=20261224d"></script>
+  <script src="vendor/leaflet.js?v=20261224k"></script>
+  <script src="data/hakone_data.js?v=20261224k"></script>
+  <script src="js/visuals.js?v=20261224k"></script>
+  <script src="js/predictor.js?v=20261224k"></script>
+  <script src="js/map_elevation.js?v=20261224k"></script>
+  <script src="js/realtime_tracker.js?v=20261224k"></script>
+  <script src="js/live_board.js?v=20261224k"></script>
+  <script src="js/app.js?v=20261224k"></script>
 </body>
 </html>

@@ -20,6 +20,7 @@
     initGuideUI();
 
     window.HakoneMapElevation.init();
+    if (window.HakoneRealtimeTracker) window.HakoneRealtimeTracker.init();
     window.HakoneLiveBoard.init();
   }
 

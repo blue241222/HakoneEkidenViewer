@@ -41,72 +41,84 @@ window.HakoneVisuals = (function () {
     </svg>`;
   }
 
-  // 地点（往路・復路＋km）に応じた景色イラスト・雰囲気・中継の見どころ
-  function getSceneForPoint(leg, km) {
-    // 往路 (0..107.5km) / 復路 (0..109.6km) の地域判定
-    const isTokyoArea = (leg === "outward" && km < 21.3) || (leg === "return" && km >= 86.6);
-    const isYokohamaArea = (leg === "outward" && km >= 21.3 && km < 44.4) || (leg === "return" && km >= 63.5 && km < 86.6);
-    const isShonanArea = (leg === "outward" && km >= 44.4 && km < 86.7) || (leg === "return" && km >= 20.8 && km < 63.5);
-
-    if (isTokyoArea) {
-      return {
-        image: "assets/scenes/scene_otemachi.jpg?v=20261224d",
-        badge: leg === "outward" ? "🏙️ 1区：新春の東京・大手町〜鶴見" : "🏁 10区：都心の大観衆・大手町フィニッシュ",
-        title: leg === "outward" ? "凛とした冬の東京、午前8時の号砲" : "日本橋から大手町へ、歓喜と涙のゴール",
-        atmosphere:
-          leg === "outward"
-            ? "ビルの谷間を抜ける冷たい朝風の中、21チームの選手が肩を並べて一斉スタート。小旗を振る沿道の声援と、六郷橋でのスパート合戦が新春の幕を開けます。"
-            : "正午前の日差しと都心のビル風を受けながら、217.1kmの最終決戦へ。大手町ゴール前で待つチームメイトの元へ、総合優勝とシード権を懸けた最後のスパート。"
-      };
+  // 全10区間それぞれの固有景色イラスト・雰囲気・中継の見どころ
+  const SECTION_SCENES = {
+    1: {
+      image: "assets/scenes/scene_otemachi.jpg?v=20261224k",
+      badge: "🏙️ 1区：大手町スタート → 鶴見（21.3km）",
+      title: "凛とした冬の東京、午前8時の号砲",
+      atmosphere: "ビルの谷間を抜ける冷たい朝風の中、21チームが一斉スタート。序盤の牽制合戦から18km地点・六郷橋の上り下りで一気にスパートが炸裂します。"
+    },
+    2: {
+      image: "assets/scenes/scene_sec2.jpg?v=20261224k",
+      badge: "🔥 2区：花の2区・権太坂 → 戸塚の壁（23.1km）",
+      title: "各校エースが激突する権太坂と戸塚の壁",
+      atmosphere: "横浜駅前の大歓声を背に、名物「権太坂」からラスト3kmの高低差40m「戸塚の壁」へ。エースと留学生が次々と順位を塗り替える往路最大の激戦区。"
+    },
+    3: {
+      image: "assets/scenes/scene_shonan.jpg?v=20261224k",
+      badge: "🌊 3区：湘南海岸・国道134号と富士山（21.4km）",
+      title: "輝く相模湾と、真正面に迫る雪化粧の富士山",
+      atmosphere: "遊行寺の坂を一気に駆け下りて松並木を抜けると、左手に青い相模湾、正面に富士山が広がる絶景ロード。湘南の海風が勝負の行方を左右します。"
+    },
+    4: {
+      image: "assets/scenes/scene_sec4.jpg?v=20261224k",
+      badge: "⛰️ 4区：平塚 → 酒匂橋 → 小田原（20.9km）",
+      title: "箱根の山々を正面に見据える準エース区間",
+      atmosphere: "大磯・二宮の細かい起伏を抜け、酒匂橋を渡ると箱根の山が目の前に迫ります。5区「山上り」へ良い位置でタスキを繋ぐ重要な勝負区間です。"
+    },
+    5: {
+      image: "assets/scenes/scene_hakone5.jpg?v=20261224k",
+      badge: "🏔️ 5区：天下分け目の山上り・大平台ヘアピン（20.8km）",
+      title: "標高差864m！大平台から国道1号最高点874mへ",
+      atmosphere: "箱根湯本から一気に急勾配へ。大平台ヘアピンカーブの大観衆の拍手と、小涌園先の厳しい寒さ。「山の神」が往路優勝とシード戦線を劇的に動かします。"
+    },
+    6: {
+      image: "assets/scenes/hero_hakone.jpg?v=20261224k",
+      badge: "⛩️ 6区：芦ノ湖スタート → 小田原・山下り（20.8km）",
+      title: "氷点下の芦ノ湖と赤い鳥居、時速20km超の山下り",
+      atmosphere: "白い息が舞う早朝8時の芦ノ湖から号砲。最初の4.8kmを上り切ると、標高差840mを一気に駆け下りる特殊区間。ラスト3km平坦の脚残しがカギです。"
+    },
+    7: {
+      image: "assets/scenes/scene_sec7.jpg?v=20261224k",
+      badge: "🌅 7区：小田原 → 二宮・大磯の朝日ロード（21.3km）",
+      title: "相模湾から昇る朝日と急激な寒暖差との闘い",
+      atmosphere: "早朝の冷え込みから太陽が昇り一気に気温が上昇。二宮・大磯の細かいアップダウンが続き、リズムを保ちながら復路の勢いを繋ぐ区間です。"
+    },
+    8: {
+      image: "assets/scenes/scene_sec8.jpg?v=20261224k",
+      badge: "🏯 8区：平塚 → 遊行寺の坂 → 戸塚（21.4km）",
+      title: "15km過ぎに待つ復路の難所「遊行寺の坂」",
+      atmosphere: "湘南海岸の平坦路から内陸へ入ると、藤沢・遊行寺の急坂がランナーの脚を奪います。戸塚中継所までの上りでシード権争いが一気に激化します。"
+    },
+    9: {
+      image: "assets/scenes/scene_sec9.jpg?v=20261224k",
+      badge: "⚡ 9区：戸塚 → 横浜駅前 → 鶴見（23.1km）",
+      title: "復路のエース区間、横浜大観衆と鶴見のドラマ",
+      atmosphere: "復路最長23.1km。権太坂を下り切った後の横浜駅前〜鶴見の平坦10kmは消耗戦。シード権争いと鶴見中継所の20分繰り上げラインが最大の注目点です。"
+    },
+    10: {
+      image: "assets/scenes/scene_sec10.jpg?v=20261224k",
+      badge: "🏁 10区：鶴見 → 日本橋 → 大手町ゴール（23.0km）",
+      title: "217.1kmの決着、歓喜と涙の大手町フィニッシュ",
+      atmosphere: "正午前の日差しと都心のビル風を受け、日本橋を左折して大手町へ。待ち受けるチームメイトの元へ、総合優勝とシード権を懸けた最後のスパート。"
     }
+  };
 
-    if (isYokohamaArea) {
-      return {
-        image: "assets/scenes/scene_otemachi.jpg?v=20261224d",
-        badge: leg === "outward" ? "🔥 2区：花の2区・横浜〜権太坂〜戸塚の壁" : "🔥 9区：復路のエース区間・戸塚〜横浜〜鶴見",
-        title: leg === "outward" ? "エースたちが火花を散らす横浜・権太坂" : "シード権と鶴見繰り上げのドラマ",
-        atmosphere:
-          leg === "outward"
-            ? "横浜駅前の大歓声を背に、名物「権太坂」からラスト3kmの「戸塚の壁」へ。各校のエースと留学生が次々と順位を塗り替える、往路最大の激戦区です。"
-            : "復路最長23.1km。権太坂を一気に駆け下りた後、横浜〜鶴見の平坦路で粘り比べ。鶴見中継所の20分繰り上げラインを巡る緊迫の中継が展開されます。"
-      };
+  // 地点（往路・復路＋km、または明示的なsectionId）に応じた区間固有の景色イラスト・雰囲気を返す
+  function getSceneForPoint(leg, km, explicitSectionId = null) {
+    if (explicitSectionId && SECTION_SCENES[Number(explicitSectionId)]) {
+      return SECTION_SCENES[Number(explicitSectionId)];
     }
-
-    if (isShonanArea) {
-      return {
-        image: "assets/scenes/scene_shonan.jpg?v=20261224d",
-        badge: leg === "outward" ? "🌊 3〜4区：湘南海岸・国道134号と富士山" : "🌊 7〜8区：相模湾の潮風と遊行寺の坂",
-        title: "青い相模湾と、真正面にそびえる雪化粧の富士山",
-        atmosphere:
-          leg === "outward"
-            ? "松並木を抜けると視界が一気に開け、左手に輝く相模湾、正面に雄大な富士山が迫る箱根駅伝屈指の絶景ロード。海風が向かい風か追い風かでレース展開が一変します。"
-            : "朝日が昇り気温が急上昇する湘南・大磯エリア。8区15km過ぎに待つ「遊行寺の坂」は、復路の順位を大きく揺さぶる隠れた難所です。"
-      };
+    const secs = window.HAKONE_DATA.SECTIONS.filter((s) => s.leg === leg);
+    let sec = secs[secs.length - 1];
+    for (let i = 0; i < secs.length; i++) {
+      if (km < secs[i].endKm || i === secs.length - 1) {
+        sec = secs[i];
+        break;
+      }
     }
-
-    // 5区・6区（箱根の山・芦ノ湖）
-    const isAshinoko = (leg === "outward" && km >= 103.5) || (leg === "return" && km <= 3.5);
-    if (isAshinoko) {
-      return {
-        image: "assets/scenes/hero_hakone.jpg?v=20261224d",
-        badge: leg === "outward" ? "⛩️ 5区フィニッシュ：箱根・芦ノ湖" : "⛩️ 6区スタート：氷点下の芦ノ湖",
-        title: leg === "outward" ? "赤い鳥居と芦ノ湖、往路優勝の歓喜" : "白い息が舞う午前8時、山下り号砲",
-        atmosphere:
-          leg === "outward"
-            ? "標高874mの最高点を越え、杉並木と芦ノ湖の赤い鳥居を望みながら一気にゴールへ。山を制したヒーローが往路優勝のテープを切ります。"
-            : "氷点下近い早朝の芦ノ湖から8:00時差スタート（10分以上差は8:10一斉スタート）。最初の4.8kmを上り切ると、時速20km超の山下りが幕を開けます。"
-      };
-    }
-
-    return {
-      image: "assets/scenes/scene_hakone5.jpg?v=20261224e",
-      badge: leg === "outward" ? "⛰️ 5区：天下分け目の山上り（標高差864m）" : "⚡ 6区：時速20km超の山下り",
-      title: leg === "outward" ? "大平台ヘアピン〜国道1号最高点874mへ" : "急カーブを攻め抜く箱根のダウンヒル",
-      atmosphere:
-        leg === "outward"
-          ? "箱根湯本から一気に急勾配へ。大平台のヘアピンカーブを埋め尽くす大観衆の拍手と、小涌園先の厳しい寒さ。ドラマが生まれる「山の神」の舞台です。"
-          : "大平台の連続カーブを駆け下り、箱根湯本から小田原までのラスト3km平坦路で脚が動くかが勝負。復路の流れを一気に引き寄せる特殊区間です。"
-    };
+    return SECTION_SCENES[sec.id] || SECTION_SCENES[1];
   }
 
   // 高低差Canvasの背景に薄く景観シルエット（ビル街・富士山＆海・箱根の山＆鳥居）を描画

@@ -561,7 +561,8 @@ window.HakoneMapElevation = (function () {
       if (panMap && map) map.panTo([pt.lat, pt.lon], { animate: false });
     }
 
-    const sec = window.HAKONE_DATA.SECTIONS.find((s) => s.id === pt.sectionId);
+    const activeSecId = currentSectionFilter !== "all" ? Number(currentSectionFilter) : pt.sectionId;
+    const sec = window.HAKONE_DATA.SECTIONS.find((s) => s.id === activeSecId);
     const secKm = sec ? Math.max(0, pt.km - sec.startKm) : pt.km;
     const estPaceSec = 178;
     const elapsedSec = Math.round(pt.km * estPaceSec);
@@ -580,7 +581,11 @@ window.HakoneMapElevation = (function () {
     // 地点連動の景色・雰囲気カードを更新
     const sceneEl = document.getElementById("live-scene-card");
     if (sceneEl && window.HakoneVisuals && window.HakoneVisuals.getSceneForPoint) {
-      const sc = window.HakoneVisuals.getSceneForPoint(currentLeg, pt.km);
+      const sc = window.HakoneVisuals.getSceneForPoint(
+        currentLeg,
+        pt.km,
+        currentSectionFilter !== "all" ? Number(currentSectionFilter) : null
+      );
       if (sceneEl.dataset.sceneKey !== sc.badge) {
         sceneEl.dataset.sceneKey = sc.badge;
         sceneEl.innerHTML = `
@@ -765,9 +770,59 @@ window.HakoneMapElevation = (function () {
     }
   }
 
+  // リアル追跡モジュールから任意の往路/復路・通算kmへランナーと地図・景色を同期移動
+  function syncToKm(leg, totalKm, opts = {}) {
+    stopSim();
+    const needLegSwitch = currentLeg !== leg;
+    if (needLegSwitch) {
+      currentLeg = leg;
+      currentSectionFilter = "all";
+      updateLegButtons();
+      renderSectionPills();
+      renderView();
+    } else if (currentSectionFilter !== "all") {
+      // 区間絞り込み中に対象区間外へ進んだら全体表示または新区間へ自動切替
+      const sec = window.HAKONE_DATA.SECTIONS.find((s) => String(s.id) === String(currentSectionFilter));
+      if (!sec || totalKm < sec.startKm || totalKm > sec.endKm) {
+        currentSectionFilter = "all";
+        renderSectionPills();
+        renderView();
+      }
+    }
+
+    if (!activePoints.length) return null;
+
+    // 最寄りポイントを探索
+    let bestIdx = 0;
+    let bestDiff = Infinity;
+    for (let i = 0; i < activePoints.length; i++) {
+      const d = Math.abs(activePoints[i].km - totalKm);
+      if (d < bestDiff) {
+        bestDiff = d;
+        bestIdx = i;
+      }
+    }
+
+    simPhase += opts.phaseStep || 0.5;
+    setCursor(bestIdx, !!opts.panMap);
+    if (runnerMarker && opts.running !== undefined) {
+      const facingLeft = currentLeg === "outward";
+      runnerMarker.setIcon(
+        L.divIcon({
+          className: "ekiden-runner-divicon",
+          html: buildRunnerSvg("#dc2626", "#facc15", facingLeft, !!opts.running),
+          iconSize: [36, 36],
+          iconAnchor: [18, 32]
+        })
+      );
+    }
+    return activePoints[bestIdx];
+  }
+
   return {
     init,
     invalidateMap,
-    drawCanvasRunner
+    drawCanvasRunner,
+    syncToKm
   };
 })();
