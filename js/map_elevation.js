@@ -331,10 +331,12 @@ window.HakoneMapElevation = (function () {
 
   function getFacingLeftAtIndex(idx) {
     if (!activePoints.length) return currentLeg === "outward";
-    const cur = activePoints[idx];
-    const nxt = activePoints[Math.min(activePoints.length - 1, idx + 2)];
-    const prv = activePoints[Math.max(0, idx - 2)];
-    const dLon = nxt.lon - prv.lon;
+    const baseKm = activePoints[idx].km;
+    let prvIdx = idx;
+    while (prvIdx > 0 && baseKm - activePoints[prvIdx].km < 0.08) prvIdx--;
+    let nxtIdx = idx;
+    while (nxtIdx < activePoints.length - 1 && activePoints[nxtIdx].km - baseKm < 0.08) nxtIdx++;
+    const dLon = activePoints[nxtIdx].lon - activePoints[prvIdx].lon;
     if (Math.abs(dLon) < 1e-6) return currentLeg === "outward";
     return dLon < 0;
   }
@@ -365,24 +367,37 @@ window.HakoneMapElevation = (function () {
     // 視認性を高める白フチ線
     L.polyline(
       activePoints.map((p) => [p.lat, p.lon]),
-      { color: "#ffffff", weight: 8, opacity: 0.9 }
+      { color: "#ffffff", weight: 8, opacity: 0.9, lineCap: "round", lineJoin: "round" }
     ).addTo(routeLayerGroup);
 
-    // 勾配ごとにセグメント色分けしてポリライン描画
+    // 連続する同じ勾配カラーを1本のポリラインにまとめて高速・滑らかに描画
+    let segColor = getGradeColor(activePoints[0].grade);
+    let segCoords = [[activePoints[0].lat, activePoints[0].lon]];
     for (let i = 0; i < activePoints.length - 1; i++) {
-      const a = activePoints[i];
-      const b = activePoints[i + 1];
-      L.polyline(
-        [
-          [a.lat, a.lon],
-          [b.lat, b.lon]
-        ],
-        {
-          color: getGradeColor(a.grade),
+      const c = getGradeColor(activePoints[i].grade);
+      const nextPt = [activePoints[i + 1].lat, activePoints[i + 1].lon];
+      if (c === segColor) {
+        segCoords.push(nextPt);
+      } else {
+        L.polyline(segCoords, {
+          color: segColor,
           weight: 5,
-          opacity: 0.85
-        }
-      ).addTo(routeLayerGroup);
+          opacity: 0.88,
+          lineCap: "round",
+          lineJoin: "round"
+        }).addTo(routeLayerGroup);
+        segColor = c;
+        segCoords = [[activePoints[i].lat, activePoints[i].lon], nextPt];
+      }
+    }
+    if (segCoords.length >= 2) {
+      L.polyline(segCoords, {
+        color: segColor,
+        weight: 5,
+        opacity: 0.88,
+        lineCap: "round",
+        lineJoin: "round"
+      }).addTo(routeLayerGroup);
     }
 
     // 走破済みルートを光る軌跡として重ね描き
@@ -530,17 +545,30 @@ window.HakoneMapElevation = (function () {
       ctx.fill();
     }
 
-    // 勾配カラー線
+    // 勾配カラー線（連続同色を一括strokeして高速描画）
     ctx.lineWidth = 2.8;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    let gColor = getGradeColor(activePoints[0].grade);
+    ctx.strokeStyle = gColor;
+    ctx.beginPath();
+    ctx.moveTo(xOf(activePoints[0].km), yOf(activePoints[0].elev));
     for (let i = 0; i < activePoints.length - 1; i++) {
-      const a = activePoints[i];
-      const b = activePoints[i + 1];
-      ctx.strokeStyle = getGradeColor(a.grade);
-      ctx.beginPath();
-      ctx.moveTo(xOf(a.km), yOf(a.elev));
-      ctx.lineTo(xOf(b.km), yOf(b.elev));
-      ctx.stroke();
+      const c = getGradeColor(activePoints[i].grade);
+      const bx = xOf(activePoints[i + 1].km);
+      const by = yOf(activePoints[i + 1].elev);
+      if (c === gColor) {
+        ctx.lineTo(bx, by);
+      } else {
+        ctx.stroke();
+        gColor = c;
+        ctx.strokeStyle = gColor;
+        ctx.beginPath();
+        ctx.moveTo(xOf(activePoints[i].km), yOf(activePoints[i].elev));
+        ctx.lineTo(bx, by);
+      }
     }
+    ctx.stroke();
 
     // X軸ラベル（距離）
     ctx.fillStyle = "#64748b";
@@ -566,9 +594,13 @@ window.HakoneMapElevation = (function () {
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // 画面上の実斜度からランナーの傾き角を計算（最大±20度）
-      const pPrev = activePoints[Math.max(0, cursorIndex - 2)];
-      const pNext = activePoints[Math.min(activePoints.length - 1, cursorIndex + 2)];
+      // 画面上の実斜度からランナーの傾き角を計算（最大±20度・前後距離ベース）
+      let pPrevIdx = cursorIndex;
+      while (pPrevIdx > 0 && pt.km - activePoints[pPrevIdx].km < 0.25) pPrevIdx--;
+      let pNextIdx = cursorIndex;
+      while (pNextIdx < activePoints.length - 1 && activePoints[pNextIdx].km - pt.km < 0.25) pNextIdx++;
+      const pPrev = activePoints[pPrevIdx];
+      const pNext = activePoints[pNextIdx];
       const dxPx = xOf(pNext.km) - xOf(pPrev.km);
       const dyPx = yOf(pNext.elev) - yOf(pPrev.elev);
       let tiltRad = dxPx > 0.5 ? Math.atan2(dyPx, dxPx) * 0.55 : 0;
@@ -660,14 +692,20 @@ window.HakoneMapElevation = (function () {
     if (cursorIndex >= activePoints.length - 1) cursorIndex = 0;
     const btn = document.getElementById("sim-play-btn");
     if (btn) btn.textContent = "⏸ 停止";
+    const spanKm = Math.max(1, activePoints[activePoints.length - 1].km - activePoints[0].km);
+    const stepKmBase = Math.max(0.08, Math.min(0.45, spanKm / 180));
     simTimer = setInterval(() => {
-      const step = Math.max(1, Math.round(simSpeed * 2));
+      const targetKm = activePoints[cursorIndex].km + stepKmBase * simSpeed;
+      let nextIdx = cursorIndex + 1;
+      while (nextIdx < activePoints.length - 1 && activePoints[nextIdx].km < targetKm) {
+        nextIdx++;
+      }
       simPhase += 0.9 * simSpeed;
-      if (cursorIndex + step >= activePoints.length - 1) {
+      if (nextIdx >= activePoints.length - 1) {
         setCursor(activePoints.length - 1, false, false);
         stopSim();
       } else {
-        setCursor(cursorIndex + step, false, true);
+        setCursor(nextIdx, false, true);
       }
     }, 95);
     updateRunnerMarkerIcon(true);
