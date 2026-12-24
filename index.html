@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>箱根駅伝 観戦セカンドスクリーン（第103回 2027対応）</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d4ed8'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='18' fill='white' font-family='sans-serif' font-weight='bold'%3E箱%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="vendor/leaflet.css?v=20261224d">
+  <link rel="stylesheet" href="css/style.css?v=20261224h">
+</head>
+<body>
+  <header class="app-hero">
+    <div class="hero-overlay">
+      <div class="header-inner">
+        <div class="brand-wrap">
+          <span class="hero-emblem" aria-hidden="true">🗻</span>
+          <div>
+            <div class="hero-kicker">2027年1月2日・3日 大手町 ⇄ 箱根・芦ノ湖 217.1km</div>
+            <h1 class="brand-title">箱根駅伝 観戦セカンドスクリーン</h1>
+          </div>
+          <span class="brand-sub">第103回 非公式ファンアプリ</span>
+        </div>
+        <div id="header-countdown" class="countdown-pill">往路スタートまで集計中...</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="tasuki-ribbon-bar" aria-label="出場21チーム 伝統タスキ一覧">
+    <div class="tasuki-ribbon-inner">
+      <span class="tasuki-ribbon-label">🎽 出場21チーム</span>
+      <div id="tasuki-ribbon-list" class="tasuki-ribbon-scroll"></div>
+    </div>
+  </div>
+
+  <div class="freshness-bar" role="status" aria-label="収録データの基準日">
+    <div class="freshness-inner" id="global-freshness-bar">
+      <span class="fresh-badge">📅 データ基準：2026年12月24日時点</span>
+      <span>出場校・1万m平均＝<strong>2026/12/10発表</strong> / 選手配置＝<strong>12/29区間エントリー発表前の仮モデル＋2026実績注目選手</strong> / 大会記録＝<strong>第102回(2026)終了時点</strong></span>
+    </div>
+  </div>
+
+  <nav class="tab-nav" aria-label="メイン機能切替">
+    <div class="tab-nav-inner">
+      <button type="button" class="tab-btn active" data-tab-target="map">🗺️ マップ＆景色・高低差</button>
+      <button type="button" class="tab-btn" data-tab-target="predict">⏱️ タイム予測＆当日変更</button>
+      <button type="button" class="tab-btn" data-tab-target="live">📺 当日観戦＆並走リプレイ</button>
+      <button type="button" class="tab-btn" data-tab-target="guide">📖 歴代記録＆ルール</button>
+    </div>
+  </nav>
+
+  <main class="app-main">
+    <!-- TAB 1: マップ＆高低差 -->
+    <section class="tab-panel active" data-tab-panel="map">
+      <div class="card">
+        <div class="control-bar">
+          <div class="btn-group">
+            <button type="button" class="seg-btn active" data-leg-btn="outward">往路（1〜5区 / 107.5km）</button>
+            <button type="button" class="seg-btn" data-leg-btn="return">復路（6〜10区 / 109.6km）</button>
+          </div>
+          <div id="map-tile-buttons" class="btn-group">
+            <button type="button" class="pill-btn active" data-tile="gsi_pale">淡色地図</button>
+            <button type="button" class="pill-btn" data-tile="gsi_photo">航空写真</button>
+            <button type="button" class="pill-btn" data-tile="osm">OSM</button>
+          </div>
+        </div>
+
+        <div id="section-filter-pills" class="pill-scroll"></div>
+        <div id="weather-strip" class="weather-strip">
+          <span class="weather-chip">🌤 沿道の現在気象を取得中...</span>
+        </div>
+
+        <div class="map-layout">
+          <div>
+            <div id="hakone-map" aria-label="箱根駅伝コース地図"></div>
+            <div class="elev-box">
+              <div class="elev-controls">
+                <button type="button" id="sim-play-btn" class="action-btn action-btn-primary">▶ 走る</button>
+                <select id="sim-speed-select" aria-label="再生速度">
+                  <option value="0.5">0.5x</option>
+                  <option value="1" selected>1.0x</option>
+                  <option value="2">2.0x</option>
+                </select>
+                <input type="range" id="course-km-slider" min="0" max="100" value="0" aria-label="コース距離スライダー">
+              </div>
+              <canvas id="elevation-canvas"></canvas>
+              <div id="elevation-readout" class="readout-bar"></div>
+              <div class="legend-row">
+                <span><i class="legend-dot" style="background:#2e7d32;"></i>平坦</span>
+                <span><i class="legend-dot" style="background:#ef6c00;"></i>上り</span>
+                <span><i class="legend-dot" style="background:#c62828;"></i>激坂(+5%〜)</span>
+                <span><i class="legend-dot" style="background:#0288d1;"></i>下り</span>
+                <span><i class="legend-dot" style="background:#1565c0;"></i>急下り</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="side-stack">
+            <div id="live-scene-card" class="scene-card" aria-label="現在地点の景色と雰囲気"></div>
+            <div id="section-info-panel" class="card" style="margin-bottom:0;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: タイム予測＆当日変更シミュレーター -->
+    <section class="tab-panel" data-tab-panel="predict">
+      <div class="card">
+        <div class="control-bar">
+          <div>
+            <h2 class="card-title">第103回 タイム予測＆当日変更シミュレーター</h2>
+            <p class="muted"><strong>【データ基準】</strong>出場21校・10000m平均は<strong>2026年12月10日発表（第103回チームエントリー）</strong>。12月29日の公式区間エントリー発表前のため、2026年実績のある<span class="mini-tag tag-green">実名(2026実績)</span>とチーム平均PBベースの<span class="mini-tag tag-amber">仮枠(12/29前)</span>を組み合わせています（全枠自由に編集可）。</p>
+          </div>
+          <button type="button" id="pred-reset-btn" class="action-btn action-btn-danger">初期値に戻す</button>
+        </div>
+
+        <div class="filter-row">
+          <label>
+            対象チーム:
+            <select id="pred-team-select"></select>
+          </label>
+          <label>
+            風コンディション:
+            <select id="pred-wind-select">
+              <option value="calm">無風・穏やか</option>
+              <option value="head">向かい風（湘南・都心強風）</option>
+              <option value="tail">追い風（高速展開）</option>
+            </select>
+          </label>
+          <label>
+            気温:
+            <select id="pred-temp-select">
+              <option value="ideal">好条件（5〜10°C）</option>
+              <option value="warm">温暖（15°C前後・消耗戦）</option>
+              <option value="cold">極寒（山凍結・低体温注意）</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="pred-grid">
+          <div>
+            <h3 class="card-title">全21チーム 総合予想ランキング（緑線＝シード権10位）</h3>
+            <p class="muted">行をクリックすると右側の区間オーダー編集に切り替わります。</p>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th class="num-cell">順位</th>
+                    <th>大学</th>
+                    <th class="num-cell">1万m平均</th>
+                    <th class="num-cell">往路予想</th>
+                    <th class="num-cell">復路予想</th>
+                    <th class="num-cell">総合予想</th>
+                    <th class="num-cell">TOP差</th>
+                  </tr>
+                </thead>
+                <tbody id="pred-ranking-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div>
+            <div id="pred-team-summary"></div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>区間</th>
+                    <th>選手名（編集可）</th>
+                    <th>1万m PB</th>
+                    <th>調子</th>
+                    <th class="num-cell">区間予想</th>
+                    <th>当日変更（補欠）</th>
+                  </tr>
+                </thead>
+                <tbody id="pred-slots-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 当日観戦ライブボード＆並走リプレイ -->
+    <section class="tab-panel" data-tab-panel="live">
+      <div class="card">
+        <div class="control-bar">
+          <div class="btn-group">
+            <button type="button" class="seg-btn active" data-live-leg="outward">往路（1〜5区）</button>
+            <button type="button" class="seg-btn" data-live-leg="return">復路（6〜10区）</button>
+            <select id="live-checkpoint-select" class="seg-btn" aria-label="表示中継所"></select>
+          </div>
+          <div class="btn-group">
+            <button type="button" id="live-load-demo-btn" class="action-btn">第102回サンプル読込</button>
+            <button type="button" id="live-clear-btn" class="action-btn action-btn-danger">タイムをクリア</button>
+          </div>
+        </div>
+
+        <div id="live-border-cards" class="kpi-grid"></div>
+
+        <div style="margin-bottom:12px;">
+          <div class="card-title" style="font-size:13px;">★ 推しチーム選択（最大5校・下の並走リプレイに表示）</div>
+          <div id="favorite-team-pills" class="fav-wrap"></div>
+          <div class="elev-controls">
+            <button type="button" id="live-replay-play-btn" class="action-btn action-btn-primary">▶ 並走再生</button>
+            <span id="live-replay-time" class="readout-chip" style="font-weight:700;">経過 0:00:00</span>
+            <input type="range" id="live-replay-slider" min="0" max="19088" value="0" aria-label="並走リプレイ時間">
+          </div>
+          <canvas id="live-replay-canvas"></canvas>
+        </div>
+
+        <h3 class="card-title">中継所 通過タイム入力＆シード権・繰り上げ監視</h3>
+        <p class="muted">テレビ中継や公式速報の累積タイム（例 <code>5:18:08</code> や <code>61:20</code>）を入力すると、シード権10位との差・繰り上げ警戒を自動計算します（ブラウザに自動保存）。</p>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="num-cell">順位</th>
+                <th>大学</th>
+                <th>通過タイム入力</th>
+                <th class="num-cell">TOP差</th>
+                <th class="num-cell">10位差</th>
+                <th>ステータス</th>
+              </tr>
+            </thead>
+            <tbody id="live-standings-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: 歴代記録＆観戦ガイド -->
+    <section class="tab-panel" data-tab-panel="guide">
+      <div class="card">
+        <h2 class="card-title">大会記録・全10区間 歴代区間記録（第102回大会終了時点）</h2>
+        <p class="muted">総合記録：<strong>10:37:34</strong>（青山学院大・第102回）／ 往路：<strong>5:18:08</strong> ／ 復路：<strong>5:19:26</strong></p>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>区間</th>
+                <th>ルート</th>
+                <th class="num-cell">距離</th>
+                <th class="num-cell">区間記録</th>
+                <th>保持者（大学）</th>
+                <th>樹立大会</th>
+              </tr>
+            </thead>
+            <tbody id="guide-records-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">箱根駅伝 観戦ルール＆見どころガイド</h2>
+        <div id="guide-rules-list" class="rules-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>※ 本アプリは非公式の観戦支援ツールです。関東学生陸上競技連盟（関東学連）公式公開のコース距離・中継所・大会記録等の事実データおよび国土地理院地図タイル・Open-Meteo気象APIを利用しています。公式サイト等への自動スクレイピングや画像・文章の転載は行いません。</p>
+  </footer>
+
+  <script src="vendor/leaflet.js?v=20261224d"></script>
+  <script src="data/hakone_data.js?v=20261224d"></script>
+  <script src="js/visuals.js?v=20261224e"></script>
+  <script src="js/predictor.js?v=20261224d"></script>
+  <script src="js/map_elevation.js?v=20261224j"></script>
+  <script src="js/live_board.js?v=20261224d"></script>
+  <script src="js/app.js?v=20261224d"></script>
+</body>
+</html>
