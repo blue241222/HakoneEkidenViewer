@@ -475,11 +475,31 @@ window.HAKONE_DATA = (function () {
     return result;
   }
 
+  function unpackRealRoute(arr) {
+    return arr.map((p) => ({
+      km: p[0],
+      lat: p[1],
+      lon: p[2],
+      elev: p[3],
+      grade: p[4],
+      label: "",
+      sectionId: p[5]
+    }));
+  }
+
   const RETURN_WAYPOINTS = buildReturnWaypoints();
-  const ROUTES = {
-    outward: interpolateRoute(OUTWARD_WAYPOINTS, 0.25),
-    return: interpolateRoute(RETURN_WAYPOINTS, 0.25)
-  };
+  const ROUTES =
+    window.HAKONE_REAL_ROUTES_PACKED &&
+    Array.isArray(window.HAKONE_REAL_ROUTES_PACKED.outward) &&
+    Array.isArray(window.HAKONE_REAL_ROUTES_PACKED.return)
+      ? {
+          outward: unpackRealRoute(window.HAKONE_REAL_ROUTES_PACKED.outward),
+          return: unpackRealRoute(window.HAKONE_REAL_ROUTES_PACKED.return)
+        }
+      : {
+          outward: interpolateRoute(OUTWARD_WAYPOINTS, 0.25),
+          return: interpolateRoute(RETURN_WAYPOINTS, 0.25)
+        };
 
   // 第103回箱根駅伝 出場21チーム（シード10校＋予選会通過10校＋関東学生連合）
   // 10000m上位10人平均タイム（エントリー時点・秒換算併用）、前回順位、タスキカラー

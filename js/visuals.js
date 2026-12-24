@@ -68,7 +68,7 @@ window.HakoneVisuals = (function () {
       atmosphere: "大磯・二宮の細かい起伏を抜け、酒匂橋を渡ると箱根の山が目の前に迫ります。5区「山上り」へ良い位置でタスキを繋ぐ重要な勝負区間です。"
     },
     5: {
-      image: "assets/scenes/scene_hakone5.jpg?v=20261224k",
+      image: "assets/scenes/scene_hakone5.jpg?v=20261224m",
       badge: "🏔️ 5区：天下分け目の山上り・大平台ヘアピン（20.8km）",
       title: "標高差864m！大平台から国道1号最高点874mへ",
       atmosphere: "箱根湯本から一気に急勾配へ。大平台ヘアピンカーブの大観衆の拍手と、小涌園先の厳しい寒さ。「山の神」が往路優勝とシード戦線を劇的に動かします。"

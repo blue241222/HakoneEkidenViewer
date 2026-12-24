@@ -29,6 +29,9 @@
   - 時刻・区間・km・基準ペースを入力すると勾配連動ペースで1秒ごとに自動進行し、次の見どころ／中継所到達予想時刻・現在地標高＆勾配・現在座標ピンポイント気象（Open-Meteo）・地図・高低差・景色カードをリアルタイム更新する [`js/realtime_tracker.js`](js/realtime_tracker.js) を実装（`1x` リアル / `10x` / `60x` 試走切替・地図自動追従・`localStorage` 保存対応）。
   - 1区〜10区すべてに固有のオリジナル景色イラスト（計10枚）を完備し、区間切替およびリアル追跡時の区間またぎに完全連動。
   - GitHub Pages 公開URL（https://blue241222.github.io/HakoneEkidenViewer/）へ反映済み。
+- 実道路ポリライン＆5区急坂イラスト刷新（v7改修・公開済み）：
+  - [`scripts/build_hakone_real_route.py`](scripts/build_hakone_real_route.py) を構築し、全10区間のOSRM実道路ポリライン（往路769点・復路784点）＋国土地理院DEM実標高（`dem5a_png` / `dem_png`、5区最高点870.8m）を [`data/hakone_route_real.js`](data/hakone_route_real.js) として生成・適用。箱根湯本・大平台ヘアピン・国道1号・国道134号・10区日本橋経由まで実道路に密着表示。
+  - 5区イラストを急勾配を前傾姿勢で駆け上がるローアングル山登り構図へ刷新し、実機スクショで道路一致と表示を確認済み。
 
 ### できたファイル・成果物
 - `index.html` — 4タブUI本体（SVG favicon・キャッシュバスター付き）
