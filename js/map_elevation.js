@@ -10,8 +10,23 @@ window.HakoneMapElevation = (function () {
   let currentTileLayer = null;
   let baseVectorLayer = null;
   let routeLayerGroup = null;
+  let progressLineLayer = null;
   let markerLayerGroup = null;
   let runnerMarker = null;
+
+  const RUNNER_SPRITE_URLS = [
+    "assets/runner_f1.png?v=20261224n",
+    "assets/runner_f2.png?v=20261224n"
+  ];
+  const runnerSpriteImgs = RUNNER_SPRITE_URLS.map((src) => {
+    const img = new Image();
+    img.onload = () => {
+      if (typeof drawElevationCanvas === "function") drawElevationCanvas();
+      if (window.HakoneLiveBoard && window.HakoneLiveBoard.redraw) window.HakoneLiveBoard.redraw();
+    };
+    img.src = src;
+    return img;
+  });
 
   const IS_STATIC_PUBLIC_HOST =
     window.location.protocol === "file:" ||
@@ -63,107 +78,78 @@ window.HakoneMapElevation = (function () {
     return "平坦";
   }
 
-  // タスキを掛けた走る駅伝ランナーのSVG文字列を生成
-  function buildRunnerSvg(jerseyColor = "#dc2626", tasukiColor = "#facc15", facingLeft = false, running = false) {
-    const flip = facingLeft ? ' transform="scale(-1,1)" style="transform-origin:center;"' : "";
+  // 地図上のリアル駅伝ランナーピンHTML（2フレーム切替＋足元パルス波紋＋スピード風ライン）
+  function buildRunnerPinHtml(facingLeft = false, running = false, frameIdx = 0) {
+    const src = RUNNER_SPRITE_URLS[frameIdx % 2];
+    const flipCls = facingLeft ? "is-left" : "is-right";
+    const runCls = running ? "is-running" : "";
     return `
-      <div class="ekiden-runner-pin ${running ? "is-running" : ""}" aria-hidden="true">
-        <svg viewBox="0 0 36 36" width="34" height="34" xmlns="http://www.w3.org/2000/svg">
-          <g${flip}>
-            <ellipse cx="18" cy="33" rx="9" ry="2.5" fill="rgba(15,23,42,0.28)"/>
-            <path d="M16 22 L10 27 L6 26" stroke="#1e293b" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-            <path d="M19 22 L24 27 L27 31" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-            <path d="M17 14 L11 16 L9 20" stroke="#f59e0b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-            <path d="M16 12 L22 13 L20 22 L14 21 Z" fill="${jerseyColor}" stroke="#ffffff" stroke-width="1"/>
-            <line x1="16" y1="13" x2="21" y2="21" stroke="${tasukiColor}" stroke-width="2.4" stroke-linecap="round"/>
-            <path d="M20 14 L25 16 L28 13" stroke="#f59e0b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-            <circle cx="21" cy="7.5" r="4.2" fill="#fed7aa" stroke="#0f172a" stroke-width="1"/>
-            <path d="M17 6.8 Q21 5.5 25 6.8" stroke="${jerseyColor}" stroke-width="1.8" fill="none"/>
-          </g>
-        </svg>
+      <div class="ekiden-runner-pin ${flipCls} ${runCls}" aria-hidden="true">
+        <span class="runner-pulse-ring"></span>
+        <span class="runner-ground-shadow"></span>
+        <span class="runner-wind-lines"><i></i><i></i><i></i></span>
+        <img src="${src}" class="runner-sprite-img" alt="" width="54" height="54">
       </div>
     `;
   }
 
-  // Canvas上にタスキ掛けの走る駅伝ランナーを描画（高低差グラフ・並走リプレイ共通）
-  function drawCanvasRunner(ctx, x, y, color = "#dc2626", tasuki = "#facc15", phase = 0, scale = 1.0, facingLeft = false) {
+  // Canvas上にリアル駅伝ランナー透過PNGを描画（勾配傾き＋ストライド2ポーズ＋スピード風ライン＋チームカラー足元リング）
+  function drawCanvasRunner(ctx, x, y, ringColor = "#dc2626", _tasuki = "#facc15", phase = 0, scale = 1.0, facingLeft = false, tiltRad = 0, showWind = true) {
+    const frameIdx = Math.floor(Math.abs(phase)) % 2;
+    const img = runnerSpriteImgs[frameIdx];
+    const size = 54 * scale;
+    const bounce = Math.abs(Math.sin(phase * 1.4)) * 3.0 * scale;
+
     ctx.save();
     ctx.translate(x, y);
-    ctx.scale(facingLeft ? -scale : scale, scale);
 
-    const swing = Math.sin(phase) * 4.5;
-    const bounce = Math.abs(Math.cos(phase)) * 1.8;
+    // 足元のカラーリング＆地面影（走破感・チーム識別）
+    ctx.fillStyle = "rgba(15, 23, 42, 0.24)";
+    ctx.beginPath();
+    ctx.ellipse(0, 2, (14 - bounce * 0.8) * scale, 3.6 * scale, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = ringColor;
+    ctx.lineWidth = 2.2 * scale;
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 16 * scale, 4.5 * scale, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 坂道角度に合わせて傾ける
+    ctx.rotate(tiltRad);
     ctx.translate(0, -bounce);
 
-    ctx.fillStyle = "rgba(15, 23, 42, 0.22)";
-    ctx.beginPath();
-    ctx.ellipse(0, 1, 7, 2, 0, 0, Math.PI * 2);
-    ctx.fill();
+    // 後方のスピード風ライン
+    if (showWind) {
+      const windShift = (phase * 7) % 10;
+      ctx.strokeStyle = "rgba(220, 38, 38, 0.45)";
+      ctx.lineWidth = 1.6 * scale;
+      ctx.lineCap = "round";
+      const dir = facingLeft ? 1 : -1;
+      [
+        [-14, -36, 13],
+        [-18, -25, 17],
+        [-15, -14, 11]
+      ].forEach(([ox, oy, len], idx) => {
+        const wOff = ((windShift + idx * 3) % 9) * 0.6;
+        ctx.beginPath();
+        ctx.moveTo(dir * (-ox + wOff) * scale, oy * scale);
+        ctx.lineTo(dir * (-ox + len + wOff) * scale, oy * scale);
+        ctx.stroke();
+      });
+    }
 
-    ctx.strokeStyle = "#0f172a";
-    ctx.lineWidth = 2.6;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
+    if (facingLeft) ctx.scale(-1, 1);
 
-    ctx.beginPath();
-    ctx.moveTo(-1, -10);
-    ctx.lineTo(-4 - swing * 0.7, -5);
-    ctx.lineTo(-7 - swing, -2);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(1, -10);
-    ctx.lineTo(4 + swing * 0.7, -5);
-    ctx.lineTo(6 + swing, -1);
-    ctx.stroke();
-
-    ctx.strokeStyle = "#f59e0b";
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.moveTo(-1, -17);
-    ctx.lineTo(-5 + swing * 0.5, -14);
-    ctx.stroke();
-
-    ctx.fillStyle = color;
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(-2.5, -19);
-    ctx.lineTo(3.5, -18.5);
-    ctx.lineTo(2, -10);
-    ctx.lineTo(-3.5, -10.5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.strokeStyle = tasuki;
-    ctx.lineWidth = 2.1;
-    ctx.beginPath();
-    ctx.moveTo(-2.2, -18.5);
-    ctx.lineTo(2.4, -10.5);
-    ctx.stroke();
-
-    ctx.strokeStyle = "#f59e0b";
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.moveTo(2, -17);
-    ctx.lineTo(6 - swing * 0.5, -15);
-    ctx.stroke();
-
-    ctx.fillStyle = "#fed7aa";
-    ctx.strokeStyle = "#0f172a";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(2.5, -23.5, 3.8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(-0.8, -24.5);
-    ctx.lineTo(5.8, -24.5);
-    ctx.stroke();
+    if (img && img.complete && img.naturalWidth > 0) {
+      ctx.drawImage(img, -size * 0.5, -size + 4 * scale, size, size);
+    } else {
+      // 画像ロード完了前のフォールバック
+      ctx.fillStyle = ringColor;
+      ctx.beginPath();
+      ctx.arc(0, -14 * scale, 8 * scale, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     ctx.restore();
   }
@@ -343,16 +329,27 @@ window.HakoneMapElevation = (function () {
     setCursor(0, false);
   }
 
-  function updateRunnerMarkerIcon() {
+  function getFacingLeftAtIndex(idx) {
+    if (!activePoints.length) return currentLeg === "outward";
+    const cur = activePoints[idx];
+    const nxt = activePoints[Math.min(activePoints.length - 1, idx + 2)];
+    const prv = activePoints[Math.max(0, idx - 2)];
+    const dLon = nxt.lon - prv.lon;
+    if (Math.abs(dLon) < 1e-6) return currentLeg === "outward";
+    return dLon < 0;
+  }
+
+  function updateRunnerMarkerIcon(forceRunning = null) {
     if (!runnerMarker) return;
-    // 往路は大手町(北東)→箱根(南西)なので左向き、復路は右向き
-    const facingLeft = currentLeg === "outward";
+    const isRunning = forceRunning !== null ? !!forceRunning : !!simTimer;
+    const facingLeft = getFacingLeftAtIndex(cursorIndex);
+    const frameIdx = Math.floor(Math.abs(simPhase)) % 2;
     runnerMarker.setIcon(
       L.divIcon({
         className: "ekiden-runner-divicon",
-        html: buildRunnerSvg("#dc2626", "#facc15", facingLeft, !!simTimer),
-        iconSize: [36, 36],
-        iconAnchor: [18, 32]
+        html: buildRunnerPinHtml(facingLeft, isRunning, frameIdx),
+        iconSize: [56, 56],
+        iconAnchor: [28, 50]
       })
     );
   }
@@ -361,6 +358,7 @@ window.HakoneMapElevation = (function () {
     if (!map || !routeLayerGroup) return;
     routeLayerGroup.clearLayers();
     markerLayerGroup.clearLayers();
+    progressLineLayer = null;
 
     if (activePoints.length < 2) return;
 
@@ -382,10 +380,18 @@ window.HakoneMapElevation = (function () {
         {
           color: getGradeColor(a.grade),
           weight: 5,
-          opacity: 0.95
+          opacity: 0.85
         }
       ).addTo(routeLayerGroup);
     }
+
+    // 走破済みルートを光る軌跡として重ね描き
+    progressLineLayer = L.polyline([[activePoints[0].lat, activePoints[0].lon]], {
+      color: "#facc15",
+      weight: 3.5,
+      opacity: 0.95,
+      dashArray: "8 5"
+    }).addTo(routeLayerGroup);
 
     // 勝負所・中継所ピンを配置
     const seen = new Set();
@@ -422,15 +428,15 @@ window.HakoneMapElevation = (function () {
       );
     });
 
-    // タスキ掛けの走る駅伝ランナーアイコン（○ではなくSVGランナー）
+    // リアル駅伝ランナーピン（透過イラストPNG）
     const startPt = activePoints[0];
     runnerMarker = L.marker([startPt.lat, startPt.lon], {
       zIndexOffset: 1000,
       icon: L.divIcon({
         className: "ekiden-runner-divicon",
-        html: buildRunnerSvg("#dc2626", "#facc15", currentLeg === "outward", false),
-        iconSize: [36, 36],
-        iconAnchor: [18, 32]
+        html: buildRunnerPinHtml(getFacingLeftAtIndex(0), false, 0),
+        iconSize: [56, 56],
+        iconAnchor: [28, 50]
       })
     }).addTo(markerLayerGroup);
 
@@ -445,7 +451,7 @@ window.HakoneMapElevation = (function () {
     const dpr = window.devicePixelRatio || 1;
     const rect = canvas.getBoundingClientRect();
     const w = Math.max(280, rect.width);
-    const h = Math.max(165, rect.height);
+    const h = Math.max(190, rect.height);
 
     canvas.width = w * dpr;
     canvas.height = h * dpr;
@@ -456,7 +462,7 @@ window.HakoneMapElevation = (function () {
 
     const padLeft = 42;
     const padRight = 24;
-    const padTop = 32; // ランナーアイコンが頭切れしないよう余白を確保
+    const padTop = 58; // リアルランナー＋頭上吹き出しが余裕で収まる余白
     const padBottom = 26;
     const plotW = w - padLeft - padRight;
     const plotH = h - padTop - padBottom;
@@ -496,20 +502,36 @@ window.HakoneMapElevation = (function () {
       ctx.fillText(`${eVal}m`, padLeft - 6, y + 4);
     }
 
-    // 塗りつぶしエリア
+    // 全体塗りつぶしエリア
     ctx.beginPath();
     ctx.moveTo(xOf(activePoints[0].km), padTop + plotH);
     activePoints.forEach((p) => ctx.lineTo(xOf(p.km), yOf(p.elev)));
     ctx.lineTo(xOf(activePoints[activePoints.length - 1].km), padTop + plotH);
     ctx.closePath();
     const grad = ctx.createLinearGradient(0, padTop, 0, padTop + plotH);
-    grad.addColorStop(0, "rgba(37, 99, 235, 0.25)");
+    grad.addColorStop(0, "rgba(37, 99, 235, 0.20)");
     grad.addColorStop(1, "rgba(37, 99, 235, 0.03)");
     ctx.fillStyle = grad;
     ctx.fill();
 
+    // 走破済みエリアのハイライト塗りつぶし（「ここまで駆け抜けた！」感）
+    if (cursorIndex > 0) {
+      ctx.beginPath();
+      ctx.moveTo(xOf(activePoints[0].km), padTop + plotH);
+      for (let i = 0; i <= cursorIndex; i++) {
+        ctx.lineTo(xOf(activePoints[i].km), yOf(activePoints[i].elev));
+      }
+      ctx.lineTo(xOf(activePoints[cursorIndex].km), padTop + plotH);
+      ctx.closePath();
+      const progGrad = ctx.createLinearGradient(0, padTop, 0, padTop + plotH);
+      progGrad.addColorStop(0, "rgba(220, 38, 38, 0.28)");
+      progGrad.addColorStop(1, "rgba(251, 146, 60, 0.06)");
+      ctx.fillStyle = progGrad;
+      ctx.fill();
+    }
+
     // 勾配カラー線
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 2.8;
     for (let i = 0; i < activePoints.length - 1; i++) {
       const a = activePoints[i];
       const b = activePoints[i + 1];
@@ -530,12 +552,12 @@ window.HakoneMapElevation = (function () {
       ctx.fillText(`${kmVal.toFixed(0)}km`, x, h - 7);
     }
 
-    // 現在カーソル位置：点線＋走る駅伝ランナー描画
+    // 現在カーソル位置：点線＋坂道勾配に合わせて傾くリアル駅伝ランナー＋頭上ミニ吹き出し
     const pt = activePoints[cursorIndex];
     if (pt) {
       const cx = xOf(pt.km);
       const cy = yOf(pt.elev);
-      ctx.strokeStyle = "rgba(220, 38, 38, 0.55)";
+      ctx.strokeStyle = "rgba(220, 38, 38, 0.5)";
       ctx.lineWidth = 1.4;
       ctx.setLineDash([4, 3]);
       ctx.beginPath();
@@ -544,11 +566,35 @@ window.HakoneMapElevation = (function () {
       ctx.stroke();
       ctx.setLineDash([]);
 
-      drawCanvasRunner(ctx, cx, cy, "#dc2626", "#facc15", simPhase, 1.0, false);
+      // 画面上の実斜度からランナーの傾き角を計算（最大±20度）
+      const pPrev = activePoints[Math.max(0, cursorIndex - 2)];
+      const pNext = activePoints[Math.min(activePoints.length - 1, cursorIndex + 2)];
+      const dxPx = xOf(pNext.km) - xOf(pPrev.km);
+      const dyPx = yOf(pNext.elev) - yOf(pPrev.elev);
+      let tiltRad = dxPx > 0.5 ? Math.atan2(dyPx, dxPx) * 0.55 : 0;
+      tiltRad = Math.max(-0.35, Math.min(0.35, tiltRad));
+
+      drawCanvasRunner(ctx, cx, cy, "#dc2626", "#facc15", simPhase, 1.0, false, tiltRad, true);
+
+      // 頭上の現在位置ミニ吹き出し
+      const activeSecId = currentSectionFilter !== "all" ? Number(currentSectionFilter) : pt.sectionId;
+      const sec = window.HAKONE_DATA.SECTIONS.find((s) => s.id === activeSecId);
+      const badgeTxt = `${sec ? sec.name : ""} ${pt.km.toFixed(1)}km / ${pt.elev.toFixed(0)}m`;
+      ctx.font = "bold 11px 'Meiryo UI', sans-serif";
+      const tw = ctx.measureText(badgeTxt).width + 14;
+      const bx = Math.max(padLeft, Math.min(w - padRight - tw, cx - tw / 2));
+      const by = Math.max(4, cy - 72);
+      ctx.fillStyle = "rgba(15, 23, 42, 0.86)";
+      ctx.beginPath();
+      ctx.roundRect(bx, by, tw, 20, 10);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "center";
+      ctx.fillText(badgeTxt, bx + tw / 2, by + 14);
     }
   }
 
-  function setCursor(index, panMap = false) {
+  function setCursor(index, panMap = false, forceRunning = null) {
     if (!activePoints.length) return;
     cursorIndex = Math.max(0, Math.min(activePoints.length - 1, index));
     const pt = activePoints[cursorIndex];
@@ -556,8 +602,13 @@ window.HakoneMapElevation = (function () {
     const slider = document.getElementById("course-km-slider");
     if (slider) slider.value = cursorIndex;
 
+    if (progressLineLayer) {
+      progressLineLayer.setLatLngs(activePoints.slice(0, cursorIndex + 1).map((p) => [p.lat, p.lon]));
+    }
+
     if (runnerMarker) {
       runnerMarker.setLatLng([pt.lat, pt.lon]);
+      updateRunnerMarkerIcon(forceRunning);
       if (panMap && map) map.panTo([pt.lat, pt.lon], { animate: false });
     }
 
@@ -611,15 +662,15 @@ window.HakoneMapElevation = (function () {
     if (btn) btn.textContent = "⏸ 停止";
     simTimer = setInterval(() => {
       const step = Math.max(1, Math.round(simSpeed * 2));
-      simPhase += 0.75 * simSpeed;
+      simPhase += 0.9 * simSpeed;
       if (cursorIndex + step >= activePoints.length - 1) {
-        setCursor(activePoints.length - 1, false);
+        setCursor(activePoints.length - 1, false, false);
         stopSim();
       } else {
-        setCursor(cursorIndex + step, false);
+        setCursor(cursorIndex + step, false, true);
       }
-    }, 80);
-    updateRunnerMarkerIcon();
+    }, 95);
+    updateRunnerMarkerIcon(true);
   }
 
   function stopSim() {
@@ -629,7 +680,7 @@ window.HakoneMapElevation = (function () {
     }
     const btn = document.getElementById("sim-play-btn");
     if (btn) btn.textContent = "▶ 走る";
-    updateRunnerMarkerIcon();
+    updateRunnerMarkerIcon(false);
   }
 
   function renderSectionDetailCard() {
@@ -803,19 +854,8 @@ window.HakoneMapElevation = (function () {
       }
     }
 
-    simPhase += opts.phaseStep || 0.5;
-    setCursor(bestIdx, !!opts.panMap);
-    if (runnerMarker && opts.running !== undefined) {
-      const facingLeft = currentLeg === "outward";
-      runnerMarker.setIcon(
-        L.divIcon({
-          className: "ekiden-runner-divicon",
-          html: buildRunnerSvg("#dc2626", "#facc15", facingLeft, !!opts.running),
-          iconSize: [36, 36],
-          iconAnchor: [18, 32]
-        })
-      );
-    }
+    simPhase += opts.phaseStep || 0.9;
+    setCursor(bestIdx, !!opts.panMap, opts.running);
     return activePoints[bestIdx];
   }
 

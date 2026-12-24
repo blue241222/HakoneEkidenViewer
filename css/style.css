@@ -309,7 +309,7 @@ body {
 
 #elevation-canvas {
   width: 100%;
-  height: 170px;
+  height: 205px;
   display: block;
   cursor: crosshair;
 }
@@ -833,23 +833,125 @@ body {
   font-style: italic;
 }
 
-/* 走る駅伝ランナーアイコン（Leaflet divIcon） */
+/* 走るリアル駅伝ランナーアイコン（Leaflet divIcon + 透過イラストPNG） */
 .ekiden-runner-divicon {
   background: transparent !important;
   border: none !important;
 }
 
 .ekiden-runner-pin {
-  filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.35));
+  position: relative;
+  width: 56px;
+  height: 56px;
+  pointer-events: none;
 }
 
-.ekiden-runner-pin.is-running {
-  animation: ekidenBounce 0.32s infinite alternate ease-in-out;
+.runner-sprite-img {
+  position: relative;
+  z-index: 3;
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 3px 4px rgba(15, 23, 42, 0.38));
+  transition: transform 0.12s ease;
 }
 
-@keyframes ekidenBounce {
+.ekiden-runner-pin.is-left .runner-sprite-img {
+  transform: scaleX(-1);
+}
+
+.ekiden-runner-pin.is-running .runner-sprite-img {
+  animation: ekidenStrideRight 0.28s infinite alternate ease-in-out;
+}
+
+.ekiden-runner-pin.is-running.is-left .runner-sprite-img {
+  animation: ekidenStrideLeft 0.28s infinite alternate ease-in-out;
+}
+
+.runner-ground-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 28px;
+  height: 8px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.32);
+  z-index: 1;
+}
+
+.runner-pulse-ring {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 22px;
+  height: 10px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  border: 2px solid #dc2626;
+  opacity: 0.75;
+  z-index: 1;
+  animation: runnerPulse 1.2s infinite ease-out;
+}
+
+.runner-wind-lines {
+  display: none;
+  position: absolute;
+  top: 14px;
+  left: -14px;
+  width: 16px;
+  height: 24px;
+  z-index: 2;
+}
+
+.ekiden-runner-pin.is-left .runner-wind-lines {
+  left: auto;
+  right: -14px;
+}
+
+.ekiden-runner-pin.is-running .runner-wind-lines {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.runner-wind-lines i {
+  display: block;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(220, 38, 38, 0.72);
+  animation: windStreak 0.35s infinite linear;
+}
+
+.runner-wind-lines i:nth-child(2) {
+  width: 100%;
+  animation-delay: 0.12s;
+}
+
+.runner-wind-lines i:nth-child(1),
+.runner-wind-lines i:nth-child(3) {
+  width: 70%;
+}
+
+@keyframes ekidenStrideRight {
   from { transform: translateY(0px) rotate(-3deg); }
-  to { transform: translateY(-4px) rotate(3deg); }
+  to { transform: translateY(-5px) rotate(4deg); }
+}
+
+@keyframes ekidenStrideLeft {
+  from { transform: scaleX(-1) translateY(0px) rotate(-3deg); }
+  to { transform: scaleX(-1) translateY(-5px) rotate(4deg); }
+}
+
+@keyframes runnerPulse {
+  0% { transform: translateX(-50%) scale(0.9); opacity: 0.85; }
+  100% { transform: translateX(-50%) scale(2.1); opacity: 0; }
+}
+
+@keyframes windStreak {
+  0% { opacity: 0.9; transform: translateX(0); }
+  100% { opacity: 0.1; transform: translateX(-6px); }
 }
 
 /* 箱根駅伝 ヒーローバナー（富士山・芦ノ湖・箱根路の朝焼け） */
