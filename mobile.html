@@ -6,15 +6,17 @@
   <title>箱根駅伝 2027 シンプル観戦ガイド（スマホ版）</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d4ed8'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='18' fill='white' font-family='sans-serif' font-weight='bold'%3E箱%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="vendor/leaflet.css?v=20261224d">
-  <link rel="stylesheet" href="css/mobile.css?v=20261225b">
+  <link rel="stylesheet" href="css/mobile.css?v=20261225d">
 </head>
 <body>
-  <!-- 1行コンパクトヘッダー -->
+  <!-- 箱根駅伝ヒーロー背景付きコンパクトバナー -->
   <header class="m-header">
     <div class="m-header-brand">
-      <span aria-hidden="true">🗻</span>
-      <h1 class="m-header-title">箱根駅伝 2027</h1>
-      <span class="m-header-tag">非公式</span>
+      <span class="m-header-kicker">2027.1.2-3 大手町 ⇄ 箱根・芦ノ湖</span>
+      <div class="m-header-title-row">
+        <h1 class="m-header-title">箱根駅伝 2027</h1>
+        <span class="m-header-tag">非公式</span>
+      </div>
     </div>
     <div class="m-header-actions">
       <button type="button" id="m-info-open-btn" class="m-icon-btn" aria-label="記録・ルール・出典">ℹ️ 記録</button>
@@ -169,9 +171,18 @@
 
         <div class="m-card m-card-flush m-mb10">
           <div id="ml-map" class="m-map m-map-sm" aria-label="ライブ追跡マップ"></div>
+          <div class="m-elev-wrap">
+            <div class="m-row-between m-mb6">
+              <strong class="m-sec-title" style="font-size:12.5px;">📈 現在地の高低差</strong>
+              <div class="m-tile-group" role="group" aria-label="高低差範囲切替">
+                <button type="button" class="m-mini-btn active" data-ml-elev-scope="section">この区間</button>
+                <button type="button" class="m-mini-btn" data-ml-elev-scope="leg">往路/復路全体</button>
+              </div>
+            </div>
+            <canvas id="ml-elev-canvas" class="m-elev-canvas"></canvas>
+            <div id="ml-elev-readout" class="m-readout"></div>
+          </div>
         </div>
-
-        <div id="ml-rt-scene" class="m-card m-card-flush"></div>
       </div>
 
       <!-- サブB: シード権＆通過タイム・並走リプレイ -->
@@ -265,6 +276,6 @@
   <script src="data/hakone_data.js?v=20261224n"></script>
   <script src="js/visuals.js?v=20261224n"></script>
   <script src="js/predictor.js?v=20261224n"></script>
-  <script src="js/mobile_app.js?v=20261225b"></script>
+  <script src="js/mobile_app.js?v=20261225d"></script>
 </body>
 </html>

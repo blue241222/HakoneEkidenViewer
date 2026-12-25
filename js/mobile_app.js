@@ -682,18 +682,55 @@
       if (!box) return;
       const fmt = window.HakonePredictor.formatTime;
       const top = results[0].totalSec;
-      box.innerHTML = results.map((r) => {
+      const htmlParts = [];
+      results.forEach((r) => {
         const diff = r.totalSec - top;
-        const ico = window.HakoneVisuals ? window.HakoneVisuals.renderTasukiIcon(r.team.id, 16) : "";
-        return `
-          <button type="button" class="m-rank-row ${r.officialRank === 10 ? "is-seed-line" : ""}" data-pick-team="${r.team.id}">
-            <span class="m-rank-num">${r.rankLabel}</span>
-            <span class="m-rank-team">${ico}${r.team.shortName}</span>
-            <span class="m-rank-time">${fmt(r.totalSec, true)}</span>
-            <span class="m-rank-diff">${diff === 0 ? "TOP" : "+" + fmt(diff)}</span>
+        const ico = window.HakoneVisuals ? window.HakoneVisuals.renderTasukiIcon(r.team.id, 22) : "";
+        let rowCls = "";
+        let badgeCls = "";
+        let badgeTxt = r.rankLabel;
+        if (r.team.type === "open") {
+          rowCls = "is-open";
+          badgeCls = "rank-open";
+          badgeTxt = "OP";
+        } else if (r.officialRank === 1) {
+          rowCls = "is-top3";
+          badgeCls = "rank-1";
+          badgeTxt = "🥇 1位";
+        } else if (r.officialRank === 2) {
+          rowCls = "is-top3";
+          badgeCls = "rank-2";
+          badgeTxt = "🥈 2位";
+        } else if (r.officialRank === 3) {
+          rowCls = "is-top3";
+          badgeCls = "rank-3";
+          badgeTxt = "🥉 3位";
+        } else if (r.officialRank && r.officialRank <= 10) {
+          rowCls = "is-seed";
+          badgeCls = "rank-seed";
+        }
+        const subNote = r.team.type === "open"
+          ? `${r.rankLabel.replace("OP(", "").replace(")", "")}｜往${fmt(r.outwardSec, true)} 復${fmt(r.returnSec, true)}`
+          : `往${fmt(r.outwardSec, true)} / 復${fmt(r.returnSec, true)}`;
+        htmlParts.push(`
+          <button type="button" class="m-rank-row ${rowCls}" data-pick-team="${r.team.id}">
+            <span class="m-rank-badge ${badgeCls}">${badgeTxt}</span>
+            <span class="m-rank-ico">${ico}</span>
+            <div class="m-rank-main">
+              <div class="m-rank-name">${r.team.name}</div>
+              <div class="m-rank-sub">${subNote}</div>
+            </div>
+            <div class="m-rank-right">
+              <div class="m-rank-time">${fmt(r.totalSec, true)}</div>
+              <div class="m-rank-diff ${diff === 0 ? "is-top" : ""}">${diff === 0 ? "TOP" : "+" + fmt(diff)}</div>
+            </div>
           </button>
-        `;
-      }).join("");
+        `);
+        if (r.officialRank === 10) {
+          htmlParts.push(`<div class="m-seed-divider">▲ ここまでシード権（10位以内） ／ ▼ ここから予選会</div>`);
+        }
+      });
+      box.innerHTML = htmlParts.join("");
       box.querySelectorAll("[data-pick-team]").forEach((btn) => {
         btn.addEventListener("click", () => {
           selectedTeamId = btn.dataset.pickTeam;
@@ -733,6 +770,7 @@
     let rtPhase = 0;
 
     // シード権＆通過 state
+    let elevScope = "section"; // 'section' | 'leg'
     let favorites = ["aoyama", "kokugakuin", "waseda", "chuo", "komazawa"];
     let boardState = { leg: "outward", activeCheckpointIdx: 4, splits: {} };
     let replayTimer = null;
@@ -752,6 +790,14 @@
           document.getElementById("ml-board-view").hidden = sub !== "board";
           if (sub === "track") ensureMap();
           else renderBoardAll();
+        });
+      });
+
+      document.querySelectorAll("[data-ml-elev-scope]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          elevScope = btn.dataset.mlElevScope;
+          document.querySelectorAll("[data-ml-elev-scope]").forEach((b) => b.classList.toggle("active", b === btn));
+          drawLiveElev();
         });
       });
 
@@ -838,8 +884,17 @@
           `<option value="${s.id}">${s.name}（${s.routeLabel} / ${s.distanceKm}km）</option>`
         ).join("");
         sel.value = String(rtState.sectionId);
-        sel.addEventListener("change", () => applyInputToState());
+        sel.addEventListener("change", () => {
+          applyInputToState();
+          syncLiveMap(true);
+          renderRtStatus();
+        });
       }
+      document.getElementById("ml-rt-km")?.addEventListener("change", () => {
+        applyInputToState();
+        syncLiveMap(true);
+        renderRtStatus();
+      });
       document.getElementById("ml-rt-now")?.addEventListener("click", () => {
         const d = new Date();
         const v = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -929,6 +984,134 @@
       return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
     }
 
+    function drawLiveElev() {
+      const canvas = document.getElementById("ml-elev-canvas");
+      if (!canvas) return;
+      const fullRoute = window.HAKONE_DATA.ROUTES[rtState.leg];
+      const sec = window.HAKONE_DATA.SECTIONS.find((s) => s.id === rtState.sectionId) || window.HAKONE_DATA.SECTIONS[0];
+      let pts = elevScope === "section"
+        ? fullRoute.filter((p) => p.km >= sec.startKm && p.km <= sec.endKm)
+        : fullRoute;
+      if (pts.length < 2) pts = fullRoute;
+
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(260, rect.width || 330);
+      const h = Math.max(150, rect.height || 165);
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 38, padR = 16, padT = 46, padB = 22;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const minKm = pts[0].km, maxKm = pts[pts.length - 1].km;
+      const spanKm = Math.max(0.1, maxKm - minKm);
+      const rawMax = Math.max(...pts.map((p) => p.elev), 40);
+      const maxE = rawMax > 150 ? Math.ceil(rawMax / 100) * 100 : Math.ceil(rawMax / 20) * 20;
+      const xOf = (km) => padL + ((km - minKm) / spanKm) * plotW;
+      const yOf = (ev) => padT + plotH - (ev / maxE) * plotH;
+
+      if (window.HakoneVisuals?.drawElevationScenery) {
+        window.HakoneVisuals.drawElevationScenery(ctx, padL, padT, plotW, plotH, rtState.leg);
+      }
+
+      // グリッド
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 1;
+      ctx.font = "10px 'Meiryo UI', sans-serif";
+      ctx.fillStyle = "#64748b";
+      ctx.textAlign = "right";
+      for (let i = 0; i <= 3; i++) {
+        const ev = Math.round((maxE * i) / 3);
+        const y = yOf(ev);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+        ctx.fillText(`${ev}m`, padL - 4, y + 3);
+      }
+
+      // 現在インデックス
+      let curIdx = 0, minD = Infinity;
+      pts.forEach((p, i) => {
+        const d = Math.abs(p.km - rtState.cumKm);
+        if (d < minD) { minD = d; curIdx = i; }
+      });
+
+      // 走破済み赤塗りハイライト
+      if (curIdx > 0) {
+        ctx.beginPath();
+        ctx.moveTo(xOf(pts[0].km), padT + plotH);
+        for (let i = 0; i <= curIdx; i++) ctx.lineTo(xOf(pts[i].km), yOf(pts[i].elev));
+        ctx.lineTo(xOf(pts[curIdx].km), padT + plotH);
+        ctx.closePath();
+        ctx.fillStyle = "rgba(220, 38, 38, 0.24)";
+        ctx.fill();
+      }
+
+      // 勾配カラー線
+      ctx.lineWidth = 2.6;
+      ctx.lineJoin = "round";
+      let gCol = gradeColor(pts[0].grade);
+      ctx.strokeStyle = gCol;
+      ctx.beginPath();
+      ctx.moveTo(xOf(pts[0].km), yOf(pts[0].elev));
+      for (let i = 0; i < pts.length - 1; i++) {
+        const c = gradeColor(pts[i].grade);
+        const bx = xOf(pts[i + 1].km), by = yOf(pts[i + 1].elev);
+        if (c === gCol) ctx.lineTo(bx, by);
+        else { ctx.stroke(); gCol = c; ctx.strokeStyle = gCol; ctx.beginPath(); ctx.moveTo(xOf(pts[i].km), yOf(pts[i].elev)); ctx.lineTo(bx, by); }
+      }
+      ctx.stroke();
+
+      // X軸ラベル
+      ctx.fillStyle = "#64748b";
+      ctx.textAlign = "center";
+      for (let i = 0; i <= 4; i++) {
+        const kv = minKm + (spanKm * i) / 4;
+        const disp = elevScope === "section" ? Math.max(0, kv - sec.startKm) : kv;
+        ctx.fillText(`${disp.toFixed(0)}km`, xOf(kv), h - 6);
+      }
+
+      // ランナー＆頭上ミニ吹き出し
+      const pt = pts[curIdx];
+      if (pt) {
+        const cx = xOf(pt.km), cy = yOf(pt.elev);
+        ctx.strokeStyle = "rgba(220, 38, 38, 0.5)";
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, padT + plotH); ctx.stroke();
+        ctx.setLineDash([]);
+
+        const img = spriteImgs[Math.floor(Math.abs(rtPhase)) % 2];
+        if (img && img.complete && img.naturalWidth > 0) {
+          ctx.drawImage(img, cx - 22, cy - 42, 44, 44);
+        } else {
+          ctx.fillStyle = "#dc2626";
+          ctx.beginPath(); ctx.arc(cx, cy - 8, 6, 0, Math.PI * 2); ctx.fill();
+        }
+
+        const secKm = Math.max(0, pt.km - sec.startKm);
+        const label = `${sec.name} ${secKm.toFixed(1)}km / ${pt.elev.toFixed(0)}m`;
+        ctx.font = "bold 10.5px 'Meiryo UI', sans-serif";
+        const tw = ctx.measureText(label).width + 12;
+        const bx = Math.max(padL, Math.min(w - padR - tw, cx - tw / 2));
+        const by = Math.max(3, cy - 62);
+        ctx.fillStyle = "rgba(15, 23, 42, 0.86)";
+        ctx.beginPath(); ctx.roundRect(bx, by, tw, 18, 9); ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(label, bx + tw / 2, by + 13);
+      }
+
+      const ro = document.getElementById("ml-elev-readout");
+      if (ro && pt) {
+        ro.innerHTML = `
+          <span class="m-chip">最高標高 ${Math.max(...pts.map((p) => p.elev)).toFixed(0)}m</span>
+          <span class="m-chip" style="color:${gradeColor(pt.grade)};">現在勾配 ${pt.grade > 0 ? "+" : ""}${pt.grade.toFixed(1)}% (${gradeLabel(pt.grade)})</span>
+          <span class="m-chip">${elevScope === "section" ? `${sec.name} 全長${sec.distanceKm}km` : (rtState.leg === "outward" ? "往路 107.5km" : "復路 109.6km")}</span>
+        `;
+      }
+    }
+
     function renderRtStatus() {
       const box = document.getElementById("ml-rt-status");
       if (!box) return;
@@ -956,23 +1139,7 @@
         </div>
       `;
 
-      const sceneEl = document.getElementById("ml-rt-scene");
-      if (sceneEl && window.HakoneVisuals?.getSceneForPoint) {
-        const sc = window.HakoneVisuals.getSceneForPoint(rtState.leg, rtState.cumKm, sec.id);
-        if (sceneEl.dataset.key !== sc.badge) {
-          sceneEl.dataset.key = sc.badge;
-          sceneEl.innerHTML = `
-            <div class="m-scene-img-wrap">
-              <img src="${sc.image}" alt="${sc.title}" class="m-scene-img">
-              <div class="m-scene-badge">${sc.badge}</div>
-            </div>
-            <div class="m-scene-body">
-              <div class="m-scene-title">${sc.title}</div>
-              <p class="m-scene-desc">${sc.atmosphere}</p>
-            </div>
-          `;
-        }
-      }
+      drawLiveElev();
     }
 
     // --- シード権＆通過タイム ---
@@ -1246,7 +1413,7 @@
     }
 
     function onShow() {
-      if (sub === "track") ensureMap();
+      if (sub === "track") { ensureMap(); drawLiveElev(); }
       else renderBoardAll();
     }
 

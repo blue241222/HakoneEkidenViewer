@@ -32,18 +32,40 @@ html, body {
   overflow-x: hidden;
 }
 
-/* 1行コンパクトヘッダー（固定せず自然なスクロールで主領域を圧迫しない） */
+/* 箱根駅伝ヒーロー背景付きコンパクトバナー（スクロール可で主領域を圧迫しない） */
 .m-header {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 12px;
-  background: linear-gradient(135deg, #1e3a8a, #1d4ed8);
+  padding: 13px 12px 12px;
+  background-image:
+    linear-gradient(100deg, rgba(15, 23, 42, 0.78) 0%, rgba(30, 58, 138, 0.52) 58%, rgba(15, 23, 42, 0.62) 100%),
+    url("../assets/scenes/hero_hakone.jpg?v=20261224k");
+  background-size: cover;
+  background-position: center 42%;
   color: #ffffff;
+  border-bottom: 3px solid #facc15;
+  text-shadow: 0 1px 3px rgba(15, 23, 42, 0.7);
 }
 
 .m-header-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.m-header-kicker {
+  font-size: 10px;
+  font-weight: 700;
+  color: #fde68a;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.m-header-title-row {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -51,7 +73,7 @@ html, body {
 }
 
 .m-header-title {
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -59,9 +81,10 @@ html, body {
 .m-header-tag {
   font-size: 10px;
   font-weight: 700;
-  padding: 2px 6px;
+  padding: 1px 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.35);
   white-space: nowrap;
 }
 
@@ -536,51 +559,115 @@ html, body {
   gap: 8px;
 }
 
-/* 予想ランキングリスト */
+/* 予想ランキングリスト（順位バッジ・往復内訳・シード権区切り帯） */
 .m-rank-row {
   display: grid;
-  grid-template-columns: minmax(52px, auto) 1fr auto auto;
+  grid-template-columns: 52px 24px 1fr auto;
   align-items: center;
   gap: 8px;
   width: 100%;
   border: none;
   border-bottom: 1px solid var(--border-light);
   background: var(--surface);
-  padding: 10px 12px;
+  padding: 10px 11px;
   text-align: left;
   cursor: pointer;
 }
 
-.m-rank-row.is-seed-line {
-  border-bottom: 3px solid #16a34a;
+.m-rank-row.is-top3 {
+  background: #fffdf5;
 }
 
-.m-rank-num {
-  font-size: 13px;
+.m-rank-row.is-seed {
+  background: #f8fff9;
+}
+
+.m-rank-row.is-open {
+  background: #f8fafc;
+}
+
+.m-rank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  padding: 4px 4px;
+  border-radius: 8px;
+  font-size: 12.5px;
   font-weight: 800;
   white-space: nowrap;
+  background: #e2e8f0;
+  color: #334155;
 }
 
-.m-rank-team {
+.m-rank-badge.rank-1 { background: #fef3c7; color: #92400e; border: 1.5px solid #f59e0b; }
+.m-rank-badge.rank-2 { background: #f1f5f9; color: #334155; border: 1.5px solid #94a3b8; }
+.m-rank-badge.rank-3 { background: #ffedd5; color: #9a3412; border: 1.5px solid #fb923c; }
+.m-rank-badge.rank-seed { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+.m-rank-badge.rank-open { background: #e2e8f0; color: #475569; font-size: 10.5px; }
+
+.m-rank-ico {
   display: flex;
   align-items: center;
-  font-size: 13.5px;
-  font-weight: 800;
+  justify-content: center;
+}
+
+.m-rank-main {
   min-width: 0;
+}
+
+.m-rank-name {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.m-rank-sub {
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.m-rank-right {
+  text-align: right;
   white-space: nowrap;
 }
 
 .m-rank-time {
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 800;
-  white-space: nowrap;
+  color: var(--text);
 }
 
 .m-rank-diff {
-  font-size: 12px;
+  font-size: 11px;
+  font-weight: 700;
   color: var(--muted);
-  min-width: 46px;
-  text-align: right;
+  margin-top: 1px;
+}
+
+.m-rank-diff.is-top {
+  color: #b45309;
+}
+
+.m-seed-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 10px;
+  background: #dcfce7;
+  border-top: 2px solid #16a34a;
+  border-bottom: 2px solid #16a34a;
+  color: #166534;
+  font-size: 11px;
+  font-weight: 800;
   white-space: nowrap;
 }
 
