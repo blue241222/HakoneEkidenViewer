@@ -121,76 +121,11 @@ window.HakoneVisuals = (function () {
     return SECTION_SCENES[sec.id] || SECTION_SCENES[1];
   }
 
-  // 高低差Canvasの背景に薄く景観シルエット（ビル街・富士山＆海・箱根の山＆鳥居）を描画
-  function drawElevationScenery(ctx, padLeft, padTop, plotW, plotH, leg) {
+  // 高低差Canvasのクリーンなプロット背景（区間と無関係な固定装飾・誤認のもとになるシルエットは描かない）
+  function drawElevationScenery(ctx, padLeft, padTop, plotW, plotH) {
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(padLeft, padTop, plotW, plotH);
-    ctx.clip();
-
-    const baseY = padTop + plotH;
-    const isOut = leg === "outward";
-
-    // 空の淡いグラデーション（新春の朝）
-    const sky = ctx.createLinearGradient(0, padTop, 0, baseY);
-    sky.addColorStop(0, "rgba(219, 234, 254, 0.42)");
-    sky.addColorStop(0.65, "rgba(255, 247, 237, 0.25)");
-    sky.addColorStop(1, "rgba(255, 255, 255, 0)");
-    ctx.fillStyle = sky;
+    ctx.fillStyle = "#f8fafc";
     ctx.fillRect(padLeft, padTop, plotW, plotH);
-
-    // 1. 富士山シルエット（中央〜やや箱根寄り）
-    const fujiX = padLeft + plotW * (isOut ? 0.62 : 0.38);
-    const fujiW = Math.min(130, plotW * 0.26);
-    const fujiH = Math.min(68, plotH * 0.56);
-    ctx.fillStyle = "rgba(147, 197, 253, 0.32)";
-    ctx.beginPath();
-    ctx.moveTo(fujiX - fujiW / 2, baseY);
-    ctx.quadraticCurveTo(fujiX - fujiW * 0.14, baseY - fujiH * 0.65, fujiX - fujiW * 0.08, baseY - fujiH);
-    ctx.lineTo(fujiX + fujiW * 0.08, baseY - fujiH);
-    ctx.quadraticCurveTo(fujiX + fujiW * 0.14, baseY - fujiH * 0.65, fujiX + fujiW / 2, baseY);
-    ctx.closePath();
-    ctx.fill();
-
-    // 富士山の雪化粧
-    ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
-    ctx.beginPath();
-    ctx.moveTo(fujiX - fujiW * 0.08, baseY - fujiH);
-    ctx.lineTo(fujiX + fujiW * 0.08, baseY - fujiH);
-    ctx.lineTo(fujiX + fujiW * 0.19, baseY - fujiH * 0.66);
-    ctx.lineTo(fujiX + fujiW * 0.06, baseY - fujiH * 0.74);
-    ctx.lineTo(fujiX, baseY - fujiH * 0.64);
-    ctx.lineTo(fujiX - fujiW * 0.07, baseY - fujiH * 0.74);
-    ctx.lineTo(fujiX - fujiW * 0.19, baseY - fujiH * 0.66);
-    ctx.closePath();
-    ctx.fill();
-
-    // 2. 大手町ビル群シルエット（往路左端 / 復路右端）
-    const cityX = isOut ? padLeft + 8 : padLeft + plotW - 62;
-    ctx.fillStyle = "rgba(148, 163, 184, 0.22)";
-    const bldgs = [
-      [0, 32, 10], [12, 46, 12], [26, 28, 9], [37, 38, 11], [50, 24, 8]
-    ];
-    bldgs.forEach(([dx, bh, bw]) => {
-      ctx.fillRect(cityX + dx, baseY - bh, bw, bh);
-    });
-
-    // 3. 芦ノ湖の赤い鳥居ワンポイント（往路右端 / 復路左端）
-    const toriiX = isOut ? padLeft + plotW - 22 : padLeft + 22;
-    const toriiY = baseY - 2;
-    ctx.strokeStyle = "rgba(220, 38, 38, 0.55)";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(toriiX - 7, toriiY - 14);
-    ctx.lineTo(toriiX + 7, toriiY - 14);
-    ctx.moveTo(toriiX - 5, toriiY - 10);
-    ctx.lineTo(toriiX + 5, toriiY - 10);
-    ctx.moveTo(toriiX - 4, toriiY - 14);
-    ctx.lineTo(toriiX - 4, toriiY);
-    ctx.moveTo(toriiX + 4, toriiY - 14);
-    ctx.lineTo(toriiX + 4, toriiY);
-    ctx.stroke();
-
     ctx.restore();
   }
 
