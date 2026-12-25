@@ -311,7 +311,7 @@
       const yOf = (ev) => padT + plotH - (ev / maxE) * plotH;
 
       if (window.HakoneVisuals?.drawElevationScenery) {
-        window.HakoneVisuals.drawElevationScenery(ctx, padL, padT, plotW, plotH, leg);
+        window.HakoneVisuals.drawElevationScenery(ctx, padL, padT, plotW, plotH, leg, secFilter, drawElev);
       }
 
       // グリッド
@@ -1015,7 +1015,7 @@
       const yOf = (ev) => padT + plotH - (ev / maxE) * plotH;
 
       if (window.HakoneVisuals?.drawElevationScenery) {
-        window.HakoneVisuals.drawElevationScenery(ctx, padL, padT, plotW, plotH, rtState.leg);
+        window.HakoneVisuals.drawElevationScenery(ctx, padL, padT, plotW, plotH, rtState.leg, elevScope === "section" ? sec.id : null, drawLiveElev);
       }
 
       // グリッド
@@ -1335,7 +1335,7 @@
       const yOf = (ev) => padT + plotH - (ev / maxE) * plotH;
 
       if (window.HakoneVisuals?.drawElevationScenery) {
-        window.HakoneVisuals.drawElevationScenery(ctx, padL, padT, plotW, plotH, boardState.leg);
+        window.HakoneVisuals.drawElevationScenery(ctx, padL, padT, plotW, plotH, boardState.leg, null, drawReplay);
       }
 
       ctx.beginPath();

@@ -57,6 +57,10 @@
 - 高低差グラフの固定背景シルエット撤去（v14）：
   - 区間切替に関係なく同じ位置に出て棒グラフ等と紛らわしかった背景装飾（大手町ビル群・富士山・鳥居）を [`js/visuals.js`](js/visuals.js) の `drawElevationScenery()` から撤去し、淡い単色背景（`#f8fafc`）＋グリッド＋実データ線のみのクリーンなグラフへ統一（PC版・スマホ版・並走リプレイすべて一括反映）。
   - [`index.html`](index.html) / [`mobile.html`](mobile.html) の `visuals.js` キャッシュバスターを `?v=20261225e` へ更新し、ブラウザ検証でJSエラー0件・横溢れ0件を確認済み。
+- 区間連動の透かし景色背景＆冬空ライト背景（v15）：
+  - [`js/visuals.js`](js/visuals.js) の `drawElevationScenery()` を改修し、固定シルエットではなく **選択区間（1区〜10区）それぞれの景色イラスト（全体表示時は朝焼け富士山＆芦ノ湖ヒーロー）を薄透かし（`alpha=0.28`）＋白グラデーションベール** で描画する方式へ刷新（画像キャッシュ・ロード完了後自動再描画対応）。
+  - [`js/map_elevation.js`](js/map_elevation.js), [`js/live_board.js`](js/live_board.js), [`js/mobile_app.js`](js/mobile_app.js) から表示中の `sectionId` と再描画コールバックを渡すよう全5箇所を更新し、[`css/mobile.css`](css/mobile.css) の `body` 背景も淡い新春の冬空〜朝焼けグラデーションへ更新。
+  - [`index.html`](index.html) / [`mobile.html`](mobile.html) のキャッシュバスターを `?v=20261225f` へ更新し、375×812実機検証で往路全体・1区・5区の切替とJSエラー0件・横溢れ0件を確認済み。
 
 ### できたファイル・成果物
 - `index.html` — 4タブUI本体（SVG favicon・キャッシュバスター付き）

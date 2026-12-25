@@ -380,7 +380,7 @@ window.HakoneLiveBoard = (function () {
     const yOf = (elev) => padTop + plotH - (elev / maxElev) * plotH;
 
     if (window.HakoneVisuals && window.HakoneVisuals.drawElevationScenery) {
-      window.HakoneVisuals.drawElevationScenery(ctx, padLeft, padTop, plotW, plotH, liveState.leg);
+      window.HakoneVisuals.drawElevationScenery(ctx, padLeft, padTop, plotW, plotH, liveState.leg, null, drawReplayCanvas);
     }
 
     // 中継所縦線

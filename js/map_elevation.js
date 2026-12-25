@@ -494,9 +494,9 @@ window.HakoneMapElevation = (function () {
     const xOf = (km) => padLeft + ((km - minKm) / spanKm) * plotW;
     const yOf = (elev) => padTop + plotH - ((elev - minElev) / (maxElev - minElev)) * plotH;
 
-    // 景観シルエット（富士山・大手町ビル群・芦ノ湖鳥居）
+    // 区間連動の景色背景（全体表示時は富士山＆芦ノ湖ヒーロー）
     if (window.HakoneVisuals && window.HakoneVisuals.drawElevationScenery) {
-      window.HakoneVisuals.drawElevationScenery(ctx, padLeft, padTop, plotW, plotH, currentLeg);
+      window.HakoneVisuals.drawElevationScenery(ctx, padLeft, padTop, plotW, plotH, currentLeg, currentSectionFilter, drawElevationCanvas);
     }
 
     // 背景グリッド（標高）

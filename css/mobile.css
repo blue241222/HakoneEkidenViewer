@@ -24,7 +24,8 @@
 
 html, body {
   min-height: 100dvh;
-  background: var(--bg);
+  background: linear-gradient(180deg, #e0eeff 0%, #f1f5fb 36%, #fff8f0 100%);
+  background-attachment: fixed;
   color: var(--text);
   font-family: "Meiryo UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", system-ui, sans-serif;
   font-size: 14px;

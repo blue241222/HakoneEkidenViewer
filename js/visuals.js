@@ -121,11 +121,70 @@ window.HakoneVisuals = (function () {
     return SECTION_SCENES[sec.id] || SECTION_SCENES[1];
   }
 
-  // 高低差Canvasのクリーンなプロット背景（区間と無関係な固定装飾・誤認のもとになるシルエットは描かない）
-  function drawElevationScenery(ctx, padLeft, padTop, plotW, plotH) {
+  // 高低差背景用イメージキャッシュ（区間ごとに切り替え、初回ロード完了後に自動再描画）
+  const elevBgCache = {};
+  const HERO_BG_SRC = "assets/scenes/hero_hakone.jpg?v=20261224k";
+
+  function getElevBgImage(src, onLoadRedraw) {
+    let img = elevBgCache[src];
+    if (!img) {
+      img = new Image();
+      img.addEventListener("load", () => {
+        if (typeof onLoadRedraw === "function") onLoadRedraw();
+      });
+      img.src = src;
+      elevBgCache[src] = img;
+    } else if (!img.complete && typeof onLoadRedraw === "function") {
+      img.addEventListener("load", onLoadRedraw, { once: true });
+    }
+    return img;
+  }
+
+  // 高低差Canvasの区間連動背景（1区〜10区で実際の景色イラストが切り替わる透かし背景＋可読性白ベール）
+  function drawElevationScenery(ctx, padLeft, padTop, plotW, plotH, _leg, sectionId = null, onLoadRedraw = null) {
     ctx.save();
-    ctx.fillStyle = "#f8fafc";
+    ctx.beginPath();
+    ctx.rect(padLeft, padTop, plotW, plotH);
+    ctx.clip();
+
+    // ベース背景（画像未ロード時のフォールバック）
+    const baseGrad = ctx.createLinearGradient(0, padTop, 0, padTop + plotH);
+    baseGrad.addColorStop(0, "#eff6ff");
+    baseGrad.addColorStop(0.65, "#fff7ed");
+    baseGrad.addColorStop(1, "#f8fafc");
+    ctx.fillStyle = baseGrad;
     ctx.fillRect(padLeft, padTop, plotW, plotH);
+
+    // 選んだ区間に対応する景色画像を選択（全体表示は朝焼け富士山＆芦ノ湖ヒーロー）
+    const sid = sectionId != null && sectionId !== "all" ? Number(sectionId) : null;
+    const src = (sid && SECTION_SCENES[sid] && SECTION_SCENES[sid].image) ? SECTION_SCENES[sid].image : HERO_BG_SRC;
+    const img = getElevBgImage(src, onLoadRedraw);
+
+    if (img && img.complete && img.naturalWidth > 0) {
+      const iw = img.naturalWidth;
+      const ih = img.naturalHeight;
+      const scale = Math.max(plotW / iw, plotH / ih);
+      const dw = iw * scale;
+      const dh = ih * scale;
+      const dx = padLeft + (plotW - dw) / 2;
+      const dy = padTop + (plotH - dh) / 2;
+      ctx.globalAlpha = 0.28;
+      ctx.drawImage(img, dx, dy, dw, dh);
+      ctx.globalAlpha = 1.0;
+
+      // 高低差ライン・グリッド・文字を読みやすく保つ上品な白グラデーションベール
+      const veil = ctx.createLinearGradient(0, padTop, 0, padTop + plotH);
+      veil.addColorStop(0, "rgba(255, 255, 255, 0.56)");
+      veil.addColorStop(0.5, "rgba(255, 255, 255, 0.26)");
+      veil.addColorStop(1, "rgba(255, 255, 255, 0.58)");
+      ctx.fillStyle = veil;
+      ctx.fillRect(padLeft, padTop, plotW, plotH);
+    }
+
+    // 枠線
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(padLeft, padTop, plotW, plotH);
     ctx.restore();
   }
 
