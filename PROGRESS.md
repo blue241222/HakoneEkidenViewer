@@ -42,6 +42,9 @@
   - DEM5Aの河川・高架下欠損（-5.2m / -0.3m計3点）を前後正常値補間で除去し、再生成時の負値ガードも追加。
   - [`js/map_elevation.js`](js/map_elevation.js) のポリライン・高低差ラインを連続同色結合で高速化し、`▶ 走る` シミュレーションを距離ベース進行へ最適化。
   - ブラウザ拡大表示（zoom 14〜15）で10区日本橋〜大手町、2区権太坂〜戸塚（横浜新道回避）、5区風祭〜入生田〜大平台ヘアピン〜芦ノ湖、3区浜須賀交差点の道路一致を目視確認済み。
+- OSSライセンス・出典・透明性整備（v11）：
+  - [`LICENSE`](LICENSE)（コード対象 MIT License、サードパーティ・画像・事実データは対象外である旨を補足）、[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)（Leaflet BSD-2-Clause・国土地理院・OSM ODbL・OSRM・Open-Meteo非商用CC BY 4.0・生成AI画像扱い・登録商標免責・プライバシー・削除窓口）、[`.gitignore`](.gitignore)、[`README.md`](README.md) を整備し、[`index.html`](index.html) フッターにリンクを追加。
+  - 公開リポジトリ側の不要な `__pycache__/` を削除。
 
 ### できたファイル・成果物
 - `index.html` — 4タブUI本体（SVG favicon・キャッシュバスター付き）
