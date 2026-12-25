@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>箱根駅伝 2027 シンプル観戦ガイド（スマホ版）</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d4ed8'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='18' fill='white' font-family='sans-serif' font-weight='bold'%3E箱%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="vendor/leaflet.css?v=20261224d">
+  <link rel="stylesheet" href="css/mobile.css?v=20261225b">
+</head>
+<body>
+  <!-- 1行コンパクトヘッダー -->
+  <header class="m-header">
+    <div class="m-header-brand">
+      <span aria-hidden="true">🗻</span>
+      <h1 class="m-header-title">箱根駅伝 2027</h1>
+      <span class="m-header-tag">非公式</span>
+    </div>
+    <div class="m-header-actions">
+      <button type="button" id="m-info-open-btn" class="m-icon-btn" aria-label="記録・ルール・出典">ℹ️ 記録</button>
+      <a href="index.html" class="m-icon-btn m-link-btn">PC版</a>
+    </div>
+  </header>
+
+  <main class="m-main">
+    <!-- =====================================
+         TAB 1: コース（地図・高低差・見どころ専用）
+         ===================================== -->
+    <section class="m-panel active" data-m-panel="course" aria-label="コース情報">
+      <div class="m-row-between m-mb8">
+        <div class="m-seg" role="group" aria-label="往路・復路切替">
+          <button type="button" class="m-seg-btn active" data-mc-leg="outward">往路 1-5区</button>
+          <button type="button" class="m-seg-btn" data-mc-leg="return">復路 6-10区</button>
+        </div>
+        <div class="m-tile-group" role="group" aria-label="地図切替">
+          <button type="button" class="m-mini-btn active" data-mc-tile="gsi_pale">淡色</button>
+          <button type="button" class="m-mini-btn" data-mc-tile="gsi_photo">航空</button>
+          <button type="button" class="m-mini-btn" data-mc-tile="osm">OSM</button>
+        </div>
+      </div>
+
+      <div id="mc-section-pills" class="m-pill-scroll m-mb8"></div>
+
+      <div class="m-card m-card-flush m-mb10">
+        <div id="mc-map" class="m-map" aria-label="箱根駅伝実道路マップ"></div>
+        <div class="m-elev-wrap">
+          <div class="m-sim-bar">
+            <button type="button" id="mc-play-btn" class="m-btn m-btn-primary">▶ 走る</button>
+            <input type="range" id="mc-slider" min="0" max="100" value="0" aria-label="コース距離スライダー">
+          </div>
+          <canvas id="mc-elev-canvas" class="m-elev-canvas"></canvas>
+          <div id="mc-readout" class="m-readout"></div>
+        </div>
+      </div>
+
+      <!-- 区間の景色＆勝負所カード -->
+      <div id="mc-scene-card" class="m-card m-card-flush m-mb10"></div>
+      <div id="mc-highlights-card" class="m-card"></div>
+    </section>
+
+    <!-- =====================================
+         TAB 2: 選手・チーム（大学別オーダー＆予想順位）
+         ===================================== -->
+    <section class="m-panel" data-m-panel="teams" aria-label="選手・チーム情報">
+      <div class="m-seg m-seg-full m-mb10" role="group" aria-label="表示切替">
+        <button type="button" class="m-seg-btn active" data-mt-sub="roster">大学別オーダー</button>
+        <button type="button" class="m-seg-btn" data-mt-sub="ranking">全21校 予想順位</button>
+      </div>
+
+      <!-- サブA: 大学別オーダー -->
+      <div id="mt-roster-view">
+        <div id="mt-team-pills" class="m-pill-scroll m-mb10" aria-label="出場21チーム選択"></div>
+        <div id="mt-team-summary" class="m-card m-mb10"></div>
+
+        <!-- 編集モード時だけ開く条件バー -->
+        <div id="mt-edit-bar" class="m-card m-edit-bar m-mb10" hidden>
+          <div class="m-edit-grid">
+            <label class="m-field">
+              <span>風</span>
+              <select id="mt-wind-select">
+                <option value="calm">無風・穏やか</option>
+                <option value="head">向かい風</option>
+                <option value="tail">追い風</option>
+              </select>
+            </label>
+            <label class="m-field">
+              <span>気温</span>
+              <select id="mt-temp-select">
+                <option value="ideal">好条件(5〜10°C)</option>
+                <option value="warm">温暖(15°C)</option>
+                <option value="cold">極寒(山凍結)</option>
+              </select>
+            </label>
+          </div>
+          <div class="m-row-between" style="margin-top:8px;">
+            <span class="m-hint">当日変更は4名まで／変更は自動保存</span>
+            <button type="button" id="mt-reset-btn" class="m-mini-btn m-mini-danger">初期値に戻す</button>
+          </div>
+        </div>
+
+        <div id="mt-slots-list" class="m-stack"></div>
+      </div>
+
+      <!-- サブB: 全21校 予想順位 -->
+      <div id="mt-ranking-view" hidden>
+        <div class="m-card m-mb8">
+          <div class="m-row-between">
+            <strong class="m-sec-title">全21校 総合予想（緑線＝シード10位）</strong>
+            <span class="m-hint">タップで選手表示</span>
+          </div>
+        </div>
+        <div id="mt-ranking-list" class="m-card m-card-flush"></div>
+      </div>
+    </section>
+
+    <!-- =====================================
+         TAB 3: リアル（ライブ追跡＆当日シード権監視）
+         ===================================== -->
+    <section class="m-panel" data-m-panel="live" aria-label="リアルタイム観戦">
+      <div class="m-seg m-seg-full m-mb10" role="group" aria-label="リアル機能切替">
+        <button type="button" class="m-seg-btn active" data-ml-sub="track">🔴 ライブ追跡</button>
+        <button type="button" class="m-seg-btn" data-ml-sub="board">⏱️ シード権＆通過</button>
+      </div>
+
+      <!-- サブA: 時刻×km ライブ追跡 -->
+      <div id="ml-track-view">
+        <div class="m-card m-mb10">
+          <div class="m-track-grid">
+            <label class="m-field m-span2">
+              <span>区間</span>
+              <select id="ml-rt-section"></select>
+            </label>
+            <label class="m-field">
+              <span>区間km</span>
+              <input type="number" id="ml-rt-km" step="0.1" min="0" max="24" value="8.2">
+            </label>
+            <label class="m-field">
+              <span>通過時刻</span>
+              <div class="m-time-row">
+                <input type="time" id="ml-rt-time" value="09:15">
+                <button type="button" id="ml-rt-now" class="m-mini-btn">今</button>
+              </div>
+            </label>
+            <label class="m-field">
+              <span>基準ペース</span>
+              <select id="ml-rt-pace">
+                <option value="170">2:50/km</option>
+                <option value="178" selected>2:58/km (先頭)</option>
+                <option value="185">3:05/km (シード)</option>
+                <option value="195">3:15/km</option>
+              </select>
+            </label>
+            <label class="m-field">
+              <span>速度</span>
+              <select id="ml-rt-speed">
+                <option value="1" selected>1x リアル</option>
+                <option value="10">10x 試走</option>
+                <option value="60">60x 早送り</option>
+              </select>
+            </label>
+          </div>
+          <div class="m-row-between" style="margin-top:10px;">
+            <button type="button" id="ml-rt-start" class="m-btn m-btn-danger" style="flex:1;">🔴 ライブ追跡スタート</button>
+            <label class="m-check-lbl"><input type="checkbox" id="ml-rt-follow" checked> 地図追従</label>
+          </div>
+        </div>
+
+        <div id="ml-rt-status" class="m-card m-mb10"></div>
+
+        <div class="m-card m-card-flush m-mb10">
+          <div id="ml-map" class="m-map m-map-sm" aria-label="ライブ追跡マップ"></div>
+        </div>
+
+        <div id="ml-rt-scene" class="m-card m-card-flush"></div>
+      </div>
+
+      <!-- サブB: シード権＆通過タイム・並走リプレイ -->
+      <div id="ml-board-view" hidden>
+        <div class="m-card m-mb10">
+          <div class="m-row-between m-mb8">
+            <div class="m-seg">
+              <button type="button" class="m-seg-btn active" data-mb-leg="outward">往路</button>
+              <button type="button" class="m-seg-btn" data-mb-leg="return">復路</button>
+            </div>
+            <div class="m-btn-row">
+              <button type="button" id="mb-demo-btn" class="m-mini-btn">102回サンプル</button>
+              <button type="button" id="mb-clear-btn" class="m-mini-btn m-mini-danger">クリア</button>
+            </div>
+          </div>
+          <label class="m-field">
+            <span>表示する中継所</span>
+            <select id="mb-cp-select"></select>
+          </label>
+        </div>
+
+        <div id="mb-kpi-grid" class="m-kpi-stack m-mb10"></div>
+
+        <div class="m-card m-mb10">
+          <div class="m-sec-title m-mb6">★ 推し5校 並走リプレイ</div>
+          <div id="mb-fav-pills" class="m-pill-scroll m-mb8"></div>
+          <div class="m-sim-bar m-mb6">
+            <button type="button" id="mb-replay-btn" class="m-btn m-btn-primary">▶ 並走</button>
+            <span id="mb-replay-time" class="m-chip">0:00:00</span>
+            <input type="range" id="mb-replay-slider" min="0" max="19088" value="0" aria-label="並走リプレイ時間">
+          </div>
+          <canvas id="mb-replay-canvas" class="m-elev-canvas"></canvas>
+        </div>
+
+        <div class="m-card m-card-flush">
+          <div class="m-card-head">
+            <strong class="m-sec-title">通過タイム入力（例 5:18:08）</strong>
+          </div>
+          <div id="mb-standings-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 下部固定ボトムナビ（3タブ） -->
+  <nav class="m-bottom-nav" aria-label="メインナビゲーション">
+    <button type="button" class="m-nav-btn active" data-m-tab="course">
+      <span class="m-nav-ico" aria-hidden="true">🗺️</span>
+      <span class="m-nav-lbl">コース</span>
+    </button>
+    <button type="button" class="m-nav-btn" data-m-tab="teams">
+      <span class="m-nav-ico" aria-hidden="true">🏃</span>
+      <span class="m-nav-lbl">選手・チーム</span>
+    </button>
+    <button type="button" class="m-nav-btn" data-m-tab="live">
+      <span class="m-nav-ico" aria-hidden="true">🔴</span>
+      <span class="m-nav-lbl">リアル</span>
+    </button>
+  </nav>
+
+  <!-- 記録・ルール・基準日モーダル -->
+  <div id="m-info-modal" class="m-modal" hidden role="dialog" aria-modal="true" aria-labelledby="m-info-title">
+    <div class="m-modal-sheet">
+      <div class="m-modal-head">
+        <strong id="m-info-title">記録・ルール・データ基準</strong>
+        <button type="button" id="m-info-close-btn" class="m-mini-btn">閉じる ✕</button>
+      </div>
+      <div class="m-modal-body">
+        <div class="m-info-box m-mb10">
+          <div><strong>📅 データ基準：2026年12月24日時点</strong></div>
+          <p class="m-hint" style="margin-top:4px;">出場21校・1万m平均＝2026/12/10発表。選手配置＝12/29区間エントリー発表前の仮モデル＋2026実績注目選手。大会記録＝第102回(2026)終了時点。</p>
+        </div>
+        <h2 class="m-sec-title m-mb6">歴代区間記録（第102回終了時点）</h2>
+        <div id="m-records-list" class="m-mb12"></div>
+        <h2 class="m-sec-title m-mb6">観戦ルール要点</h2>
+        <div id="m-rules-list" class="m-mb12"></div>
+        <div class="m-info-footer">
+          <p>非公式・非営利の観戦支援ツールです。国土地理院地図・DEM、Open-Meteo（CC BY 4.0）を利用。スクレイピングや公式ロゴ・写真転載は行っていません。</p>
+          <p style="margin-top:6px;">
+            <a href="https://github.com/blue241222/HakoneEkidenViewer" target="_blank" rel="noopener noreferrer">GitHub (MIT)</a> ｜
+            <a href="https://github.com/blue241222/HakoneEkidenViewer/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener noreferrer">出典・利用条件</a> ｜
+            <a href="https://github.com/blue241222/HakoneEkidenViewer/issues" target="_blank" rel="noopener noreferrer">修正・削除要請</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="vendor/leaflet.js?v=20261224n"></script>
+  <script src="data/hakone_route_real.js?v=20261224o"></script>
+  <script src="data/hakone_data.js?v=20261224n"></script>
+  <script src="js/visuals.js?v=20261224n"></script>
+  <script src="js/predictor.js?v=20261224n"></script>
+  <script src="js/mobile_app.js?v=20261225b"></script>
+</body>
+</html>

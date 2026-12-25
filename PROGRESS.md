@@ -45,6 +45,10 @@
 - OSSライセンス・出典・透明性整備（v11）：
   - [`LICENSE`](LICENSE)（コード対象 MIT License、サードパーティ・画像・事実データは対象外である旨を補足）、[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)（Leaflet BSD-2-Clause・国土地理院・OSM ODbL・OSRM・Open-Meteo非商用CC BY 4.0・生成AI画像扱い・登録商標免責・プライバシー・削除窓口）、[`.gitignore`](.gitignore)、[`README.md`](README.md) を整備し、[`index.html`](index.html) フッターにリンクを追加。
   - 公開リポジトリ側の不要な `__pycache__/` を削除。
+- スマホ専用シンプル版追加（v12）：
+  - 既存データ・予測ロジック・`localStorage` を100%共有しつつ、1画面1用途・画面下部3固定タブ（`🗺️ コース` / `🏃 選手・チーム` / `🔴 リアル`）＋1行コンパクトヘッダー（`ℹ️ 記録` モーダル・`PC版` 切替）で構成した [`mobile.html`](mobile.html)・[`css/mobile.css`](css/mobile.css)・[`js/mobile_app.js`](js/mobile_app.js) を実装。
+  - [`index.html`](index.html) ヘッダーに `📱 シンプル版` への相互切替リンクを追加（既存PC版は無傷）。
+  - iPhone標準サイズ（375×812）で全3タブ・全サブタブ・モーダルをブラウザ検証し、JSエラー0件・横溢れ0件・`undefined` 0件を確認済み。
 
 ### できたファイル・成果物
 - `index.html` — 4タブUI本体（SVG favicon・キャッシュバスター付き）
