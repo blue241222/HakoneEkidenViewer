@@ -421,24 +421,6 @@
         `;
       }
 
-      const sceneEl = document.getElementById("mc-scene-card");
-      if (sceneEl && window.HakoneVisuals?.getSceneForPoint) {
-        const sc = window.HakoneVisuals.getSceneForPoint(leg, pt.km, secFilter !== "all" ? Number(secFilter) : null);
-        if (sceneEl.dataset.key !== sc.badge) {
-          sceneEl.dataset.key = sc.badge;
-          sceneEl.innerHTML = `
-            <div class="m-scene-img-wrap">
-              <img src="${sc.image}" alt="${sc.title}" class="m-scene-img">
-              <div class="m-scene-badge">${sc.badge}</div>
-            </div>
-            <div class="m-scene-body">
-              <div class="m-scene-title">${sc.title}</div>
-              <p class="m-scene-desc">${sc.atmosphere}</p>
-            </div>
-          `;
-        }
-      }
-
       drawElev();
     }
 

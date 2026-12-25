@@ -61,6 +61,8 @@
   - [`js/visuals.js`](js/visuals.js) の `drawElevationScenery()` を改修し、固定シルエットではなく **選択区間（1区〜10区）それぞれの景色イラスト（全体表示時は朝焼け富士山＆芦ノ湖ヒーロー）を薄透かし（`alpha=0.28`）＋白グラデーションベール** で描画する方式へ刷新（画像キャッシュ・ロード完了後自動再描画対応）。
   - [`js/map_elevation.js`](js/map_elevation.js), [`js/live_board.js`](js/live_board.js), [`js/mobile_app.js`](js/mobile_app.js) から表示中の `sectionId` と再描画コールバックを渡すよう全5箇所を更新し、[`css/mobile.css`](css/mobile.css) の `body` 背景も淡い新春の冬空〜朝焼けグラデーションへ更新。
   - [`index.html`](index.html) / [`mobile.html`](mobile.html) のキャッシュバスターを `?v=20261225f` へ更新し、375×812実機検証で往路全体・1区・5区の切替とJSエラー0件・横溢れ0件を確認済み。
+- スマホ版コースタブの重複景色画像カード削除（v16）：
+  - 高低差グラフ背景に区間連動の景色イラストを組み込んだため、直下に重複していた [`mobile.html`](mobile.html) の `#mc-scene-card` と [`js/mobile_app.js`](js/mobile_app.js) の更新処理を削除し、高低差グラフ直下に勝負所・見どころカードが続くシンプル構成へ整理（`?v=20261225g`、375×812でJSエラー0件・横溢れ0件確認済み）。
 
 ### できたファイル・成果物
 - `index.html` — 4タブUI本体（SVG favicon・キャッシュバスター付き）
